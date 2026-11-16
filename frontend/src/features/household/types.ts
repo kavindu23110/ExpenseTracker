@@ -67,3 +67,12 @@ export interface Statistics {
 
 /** The WhatsApp section of the settings page. */
 export interface WhatsAppStatus { configured: boolean; settings: { name: string; present: boolean }[]; linkedMembers: number; lastReceived: string | null }
+
+/** A point of a custom chart. */
+export interface ChartPoint { label: string; value: number }
+
+/** What a custom chart shows. */
+export interface ChartDesign { title: string; measure: string; groupBy: string; period: string; chartType: string; category: string | null; shop: string | null; top: number }
+
+/** A saved custom chart with its numbers. */
+export interface CustomChart extends ChartDesign { id: number; createdBy: string; points: ChartPoint[] }

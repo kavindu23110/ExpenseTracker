@@ -30,6 +30,11 @@ public static class HouseholdEndpoints
         api.MapPost("/settlements", async (AddSettlementRequest r, BalanceService s, CancellationToken ct) => { await s.AddAsync(r, ct); return Results.NoContent(); });
         api.MapDelete("/settlements/{id:int}", async (int id, BalanceService s, CancellationToken ct) => Done(await s.RemoveAsync(id, ct)));
         api.MapGet("/alerts", (AlertService s, CancellationToken ct) => s.GetAsync(ct));
+        api.MapGet("/charts", (CustomChartService s, CancellationToken ct) => s.ListAsync(ct));
+        api.MapPost("/charts/preview", (CustomChartRequest r, CustomChartService s, CancellationToken ct) => s.PreviewAsync(r, ct));
+        api.MapPost("/charts", async (CustomChartRequest r, System.Security.Claims.ClaimsPrincipal user, CustomChartService s, CancellationToken ct) => Results.Ok(new { id = await s.AddAsync(r, user.Identity?.Name ?? "", ct) }));
+        api.MapPut("/charts/{id:int}", async (int id, CustomChartRequest r, CustomChartService s, CancellationToken ct) => Done(await s.UpdateAsync(id, r, ct)));
+        api.MapDelete("/charts/{id:int}", async (int id, CustomChartService s, CancellationToken ct) => Done(await s.RemoveAsync(id, ct)));
         api.MapGet("/superset", (ISupersetClient s) => s.Embed);
         api.MapPost("/superset/guest-token", async (System.Security.Claims.ClaimsPrincipal user, ISupersetClient s, ILoggerFactory logs, CancellationToken ct) =>
         {

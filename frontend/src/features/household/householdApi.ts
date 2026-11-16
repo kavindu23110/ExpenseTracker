@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import type { Alert, Balances, Member, Pantry, Planning, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
+import type { Alert, Balances, ChartDesign, ChartPoint, CustomChart, Member, Pantry, Planning, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
 
 async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -51,6 +51,11 @@ export const householdApi = {
   addSettlement: (from: string, to: string, amount: number) => call<void>("/api/settlements", "POST", { from, to, amount }),
   removeSettlement: (id: number) => call<void>(`/api/settlements/${id}`, "DELETE"),
   alerts: () => call<Alert[]>("/api/alerts"),
+  charts: () => call<CustomChart[]>("/api/charts"),
+  previewChart: (d: ChartDesign) => call<ChartPoint[]>("/api/charts/preview", "POST", d),
+  addChart: (d: ChartDesign) => call<{ id: number }>("/api/charts", "POST", d),
+  updateChart: (id: number, d: ChartDesign) => call<void>(`/api/charts/${id}`, "PUT", d),
+  removeChart: (id: number) => call<void>(`/api/charts/${id}`, "DELETE"),
   superset: () => call<{ enabled: boolean; publicUrl: string | null; dashboardId: string | null }>("/api/superset"),
   supersetToken: () => call<{ token: string }>("/api/superset/guest-token", "POST"),
   setPantryCategories: (categories: string[]) => call<void>("/api/pantry/categories", "PUT", { categories }),

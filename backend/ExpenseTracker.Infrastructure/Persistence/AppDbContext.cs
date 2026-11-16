@@ -26,6 +26,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ItemCategoryRule> ItemCategoryRules => Set<ItemCategoryRule>();
     public DbSet<Settlement> Settlements => Set<Settlement>();
     public DbSet<AlertDigest> AlertDigests => Set<AlertDigest>();
+    public DbSet<CustomChart> CustomCharts => Set<CustomChart>();
     public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<MarketPrice> MarketPrices => Set<MarketPrice>();
@@ -160,6 +161,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.From).HasMaxLength(50);
             e.Property(x => x.To).HasMaxLength(50);
             e.Property(x => x.Amount).HasPrecision(18, 2);
+        });
+
+        b.Entity<CustomChart>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(CustomChart.MaxTitleLength);
+            e.Property(x => x.Measure).HasMaxLength(20);
+            e.Property(x => x.GroupBy).HasMaxLength(20);
+            e.Property(x => x.Period).HasMaxLength(20);
+            e.Property(x => x.ChartType).HasMaxLength(20);
+            e.Property(x => x.Category).HasMaxLength(BillCategory.MaxLength);
+            e.Property(x => x.Shop).HasMaxLength(200);
+            e.Property(x => x.CreatedBy).HasMaxLength(50);
         });
 
         b.Entity<AlertDigest>(e =>

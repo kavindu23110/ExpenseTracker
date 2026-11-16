@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { money, monthYear } from "@/lib/format";
 import { householdApi } from "./householdApi";
 import type { StatisticsRow } from "./types";
+import { CustomCharts } from "./CustomCharts";
 import { SupersetDashboard } from "./SupersetDashboard";
 import { HEADING } from "./ui";
 
@@ -81,6 +82,7 @@ export function StatisticsPage() {
         <Breakdown title="By shop" rows={month.shops} empty={`No bills in ${name}.`} />
         <Breakdown title="Top items" rows={month.items} empty={`No bills in ${name}.`} />
       </div>
+      <CustomCharts />
       <SupersetDashboard />
     </>
   );
