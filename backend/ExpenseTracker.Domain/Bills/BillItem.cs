@@ -34,6 +34,12 @@ public sealed class BillItem
     /// <summary>The item's own category; null means it follows the bill's category.</summary>
     public string? Category { get; private set; }
 
+    /// <summary>Drops an own category that matches the bill's, so the item keeps following the bill.</summary>
+    internal void FollowBill(string billCategory)
+    {
+        if (Category == billCategory) Category = null;
+    }
+
     /// <summary>Quantity times price, rounded.</summary>
     public decimal LineAmount => Money.Round(Qty * Price);
 

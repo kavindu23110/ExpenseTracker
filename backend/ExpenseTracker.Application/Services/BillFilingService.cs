@@ -25,7 +25,7 @@ public sealed class BillFilingService(IBillRepository bills, PantryService pantr
         bill.SetPaidBy(await MemberNameAsync(r.PaidBy, ct));
         if ((await bills.GetAllAsync(ct)).Any(bill.IsDuplicateOf)) throw new DomainException($"This bill is already saved: {bill.Merchant}, {bill.Date:yyyy-MM-dd}.");
         await bills.AddAsync(bill, r.Category != r.SuggestedCategory ? r.Category : null, ct);
-        await RememberAsync(r.Items, ct);
+        await RememberAsync(r.Items, bill.Category, ct);
         await pantry.StockBillAsync(bill, ct);
         return bill.Id;
     }
@@ -41,12 +41,13 @@ public sealed class BillFilingService(IBillRepository bills, PantryService pantr
         preview.Edit(r.Merchant, date, r.Amount, r.Items.Select(i => i.ToDomain()).ToList());
         if ((await bills.GetAllAsync(ct)).Any(b => b.Id != id && b.IsDuplicateOf(preview))) throw new DomainException($"This would match a bill already saved: {preview.Merchant}, {preview.Date:yyyy-MM-dd}.");
         var updated = await bills.UpdateAsync(id, b => { b.Edit(r.Merchant, date, r.Amount, r.Items.Select(i => i.ToDomain()).ToList()); b.SetPaidBy(paidBy); }, ct);
-        if (updated) await RememberAsync(r.Items, ct);
+        if (updated) await RememberAsync(r.Items, preview.Category, ct);
         return updated;
     }
 
-    // A picked category is remembered for the item; setting it back to the bill's category forgets it.
-    private async Task RememberAsync(IEnumerable<BillItemDto> items, CancellationToken ct)
+    // A picked category is remembered for the item; setting a remembered item back to the bill's category forgets it.
+    // A category that matches the bill teaches nothing, so it never creates or changes a rule.
+    private async Task RememberAsync(IEnumerable<BillItemDto> items, string billCategory, CancellationToken ct)
     {
         var known = (await rules.ListAsync(ct)).ToDictionary(x => x.Key);
         foreach (var item in items.DistinctBy(i => ItemTotals.KeyOf(i.NameSi ?? i.Name)))
@@ -57,9 +58,9 @@ public sealed class BillFilingService(IBillRepository bills, PantryService pantr
             if (known.TryGetValue(key, out var rule))
             {
                 if (category is null) { if (item.Remembered) rules.Remove(rule); }
-                else rule.ChangeTo(category);
+                else if (category != billCategory) rule.ChangeTo(category);
             }
-            else if (category is not null) rules.Add(new ItemCategoryRule(key, category));
+            else if (category is not null && category != billCategory) rules.Add(new ItemCategoryRule(key, category));
         }
         await rules.SaveAsync(ct);
     }

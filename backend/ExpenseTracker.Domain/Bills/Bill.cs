@@ -47,6 +47,7 @@ public sealed class Bill
         Amount = Money.Round(amount);
         _items.Clear();
         _items.AddRange(items);
+        FollowBill();
     }
 
     /// <summary>Moves the bill to another category.</summary>
@@ -54,6 +55,13 @@ public sealed class Bill
     {
         if (!BillCategory.IsValid(category)) throw new DomainException($"'{category}' is not a category.");
         Category = category;
+        FollowBill();
+    }
+
+    // An item set to the bill's own category has no category of its own.
+    private void FollowBill()
+    {
+        foreach (var item in _items) item.FollowBill(Category);
     }
 
     /// <summary>Same shop, date and total, unless a bill number or time recorded on both differs.</summary>
@@ -96,6 +104,7 @@ public sealed class Bill
         };
         bill._items.AddRange(content.Items);
         bill._charges.AddRange(content.Charges);
+        bill.FollowBill();
         return bill;
     }
 
