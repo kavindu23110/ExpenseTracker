@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // End-to-end tests run a second dev server, which needs its own build folder.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   devIndicators: false,
   allowedDevOrigins: ["*.trycloudflare.com", "192.168.1.23"],
   turbopack: {

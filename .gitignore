@@ -6,3 +6,8 @@ node_modules/
 .env*
 *.user
 .logs/
+.e2e/
+.next-e2e/
+test-results/
+playwright-report/
+e2e/.auth/

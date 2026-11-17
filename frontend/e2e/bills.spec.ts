@@ -1,0 +1,51 @@
+import { expect, test, type Page } from "@playwright/test";
+import { addManualBill, openBill } from "./helpers";
+
+test.describe.configure({ mode: "serial" });
+
+const itemCategories = (page: Page) => page.locator('select[id^="e-cat-"]');
+
+test("a hand-entered bill saves each item's own category", async ({ page }) => {
+  await addManualBill(page, {
+    shop: "Green Mart",
+    newCategory: "Cleaning",
+    category: "Groceries",
+    lines: [{ name: "Rice", qty: 2, price: 150 }, { name: "Soap", price: 200, category: "Cleaning" }],
+  });
+
+  await openBill(page, "Green Mart");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(itemCategories(page).nth(0)).toHaveValue("Groceries");
+  await expect(itemCategories(page).nth(1)).toHaveValue("Cleaning");
+});
+
+test("an item set back to the bill's category follows the bill when it moves", async ({ page }) => {
+  await page.goto("/");
+  await openBill(page, "Green Mart");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await itemCategories(page).nth(1).selectOption("Groceries");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: "Edit bill" })).toHaveCount(0);
+
+  await page.getByRole("region", { name: "Bill details" }).getByLabel("Category", { exact: true }).selectOption("Dining");
+  await expect(page.getByRole("region", { name: "Bill details" }).getByLabel("Category", { exact: true })).toHaveValue("Dining");
+
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(itemCategories(page).nth(0)).toHaveValue("Dining");
+  await expect(itemCategories(page).nth(1)).toHaveValue("Dining");
+});
+
+test("a duplicate bill is refused", async ({ page }) => {
+  const enterBread = async () => {
+    await page.getByRole("button", { name: "Enter a bill by hand" }).click();
+    await page.locator("#m-shop").fill("Corner Shop");
+    await page.locator("#m-name-0").fill("Bread");
+    await page.locator("#m-price-0").fill("120");
+    await page.getByRole("button", { name: "Save bill" }).click();
+  };
+  await page.goto("/");
+  await enterBread();
+  await expect(page.getByText("at Corner Shop under")).toBeVisible();
+  await enterBread();
+  await expect(page.getByRole("alert").filter({ hasText: "already saved" })).toBeVisible();
+});

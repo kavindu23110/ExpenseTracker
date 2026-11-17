@@ -75,6 +75,18 @@ The first visit creates the owner account; the owner adds members under Househol
 Run `.
 estart.ps1` or double-click `restart.cmd`. It rebuilds the API and restarts both servers, with logs in `.logs/`. It will not stop other programs using ports 5200 or 3200.
 
+## End-to-end tests
+
+Playwright tests in `frontend/e2e/` drive the real app in Chromium:
+
+```
+cd frontend
+npx playwright install chromium   # once
+npm run e2e                       # npm run e2e:report opens the last report
+```
+
+They start their own copy of the app (API on 5300, web on 3300) against a separate `ExpenseTracker_E2E` database that is dropped and recreated each run, so real bills are never touched and the servers on 5200/3200 can keep running. SQL Server and `sqlcmd` must be available. The tests create the owner account, enter bills by hand with item categories, edit and move them, and cover the pantry, budgets and custom charts. Scanning isn't covered because it calls Claude.
+
 ## Layout
 
 - `ExpenseTracker.Domain`: bills, categorising and price rules. All business rules live here.
