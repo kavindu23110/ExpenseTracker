@@ -15,6 +15,7 @@ public sealed class Budget
         ChangeLimit(monthlyLimit);
     }
 
+    public int Id { get; private set; }
     public string Category { get; private set; }
     public decimal MonthlyLimit { get; private set; }
 

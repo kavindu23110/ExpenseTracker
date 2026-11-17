@@ -16,7 +16,7 @@ public sealed class ItemMappingRepository(AppDbContext db) : IItemMappingReposit
     {
         foreach (var mapping in mappings)
         {
-            var existing = await db.ItemMappings.FindAsync([mapping.KeyA, mapping.KeyB], ct);
+            var existing = await db.ItemMappings.FirstOrDefaultAsync(m => m.KeyA == mapping.KeyA && m.KeyB == mapping.KeyB, ct);
             if (existing is null) db.ItemMappings.Add(mapping);
             else existing.ChangeTo(mapping.Same);
         }

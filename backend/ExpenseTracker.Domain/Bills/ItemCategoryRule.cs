@@ -14,6 +14,7 @@ public sealed class ItemCategoryRule
         Category = category;
     }
 
+    public int Id { get; private set; }
     public string Key { get; private set; }
     public string Category { get; private set; }
 

@@ -41,7 +41,7 @@ public sealed class AlertService(
     {
         if (localHour < options.Value.AlertHour) return;
         var day = today.Today.ToString("yyyy-MM-dd");
-        if (await digests.FindAsync(day, ct) is not null) return;
+        if ((await digests.ListAsync(ct)).Any(d => d.Day == day)) return;
         if (!(await whatsAppConfig.GetAsync(ct)).IsConfigured) return;
         var alerts = await GetAsync(ct);
         digests.Add(new AlertDigest(day));

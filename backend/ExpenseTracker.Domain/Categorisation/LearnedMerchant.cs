@@ -12,6 +12,7 @@ public sealed class LearnedMerchant
         Category = category;
     }
 
+    public int Id { get; private set; }
     public string Merchant { get; private set; }
     public string Category { get; private set; }
 

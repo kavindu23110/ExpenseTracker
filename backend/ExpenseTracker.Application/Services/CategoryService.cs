@@ -1,20 +1,26 @@
 using ExpenseTracker.Application.Ports;
 using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Bills;
+using ExpenseTracker.Domain.Categorisation;
 using ExpenseTracker.Domain.Household;
 
 namespace ExpenseTracker.Application.Services;
 
-/// <summary>The built-in categories plus those the household added.</summary>
-public sealed class CategoryService(IStore<CustomCategory> custom, IStore<PantryCategory> pantryCategories, IBillRepository bills, IStore<Budget> budgets, IStore<RecurringBill> recurring)
+/// <summary>The categories table: built-in categories plus those the household added.</summary>
+public sealed class CategoryService(IStore<SpendingCategory> categories, IBillRepository bills, IStore<Budget> budgets, IStore<RecurringBill> recurring, IStore<CustomChart> charts)
 {
     /// <summary>Lists the household's own categories by name.</summary>
     public async Task<IReadOnlyList<string>> CustomAsync(CancellationToken ct) =>
-        (await custom.ListAsync(ct)).Select(c => c.Name).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+        (await categories.ListAsync(ct)).Where(c => !c.BuiltIn).Select(c => c.Name).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>Lists every category, built-in ones first and Other last.</summary>
-    public async Task<IReadOnlyList<string>> AllAsync(CancellationToken ct) =>
-        [.. BillCategory.All.Where(c => c != BillCategory.Other), .. await CustomAsync(ct), BillCategory.Other];
+    public async Task<IReadOnlyList<string>> AllAsync(CancellationToken ct)
+    {
+        var all = await categories.ListAsync(ct);
+        var builtIn = all.Where(c => c.BuiltIn).Select(c => c.Name).OrderBy(n => Order(n)).ToList();
+        var custom = all.Where(c => !c.BuiltIn).Select(c => c.Name).OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+        return [.. builtIn.Where(n => n != BillCategory.Other), .. custom, .. builtIn.Where(n => n == BillCategory.Other)];
+    }
 
     /// <summary>Rejects a category that does not exist.</summary>
     public async Task RequireAsync(string? category, CancellationToken ct)
@@ -25,23 +31,25 @@ public sealed class CategoryService(IStore<CustomCategory> custom, IStore<Pantry
     /// <summary>Adds a category, refusing a name already in use.</summary>
     public async Task AddAsync(string? name, CancellationToken ct)
     {
-        var category = new CustomCategory(name);
+        var category = new SpendingCategory(name);
         if ((await AllAsync(ct)).Contains(category.Name, StringComparer.OrdinalIgnoreCase)) throw new DomainException($"{category.Name} is already a category.");
-        custom.Add(category);
-        await custom.SaveAsync(ct);
+        categories.Add(category);
+        await categories.SaveAsync(ct);
     }
 
-    /// <summary>Removes a category nothing uses; false when it does not exist.</summary>
+    /// <summary>Removes a household category nothing uses; false when it does not exist.</summary>
     public async Task<bool> RemoveAsync(string name, CancellationToken ct)
     {
-        if (await custom.FindAsync(name, ct) is not { } category) return false;
+        if ((await categories.ListAsync(ct)).FirstOrDefault(c => !c.BuiltIn && c.Name == name) is not { } category) return false;
         var inUse = (await bills.GetAllAsync(ct)).Any(b => b.Category == category.Name || b.Items.Any(i => i.Category == category.Name))
             || (await budgets.ListAsync(ct)).Any(b => b.Category == category.Name)
-            || (await recurring.ListAsync(ct)).Any(b => b.Category == category.Name);
-        if (inUse) throw new DomainException($"{category.Name} is used by a bill, item, budget or recurring bill, so it can't be removed.");
-        custom.Remove(category);
-        if (await pantryCategories.FindAsync(category.Name, ct) is { } flag) pantryCategories.Remove(flag);
-        await custom.SaveAsync(ct);
+            || (await recurring.ListAsync(ct)).Any(b => b.Category == category.Name)
+            || (await charts.ListAsync(ct)).Any(c => c.Category == category.Name);
+        if (inUse) throw new DomainException($"{category.Name} is used by a bill, item, budget, recurring bill or chart, so it can't be removed.");
+        categories.Remove(category);
+        await categories.SaveAsync(ct);
         return true;
     }
+
+    private static int Order(string name) => BillCategory.All.ToList().IndexOf(name) is var i and >= 0 ? i : int.MaxValue;
 }

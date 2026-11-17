@@ -72,7 +72,8 @@ The first visit creates the owner account; the owner adds members under Househol
 
 ## Restart
 
-Run `.estart.ps1` or double-click `restart.cmd`. It rebuilds the API and restarts both servers, with logs in `.logs/`. It will not stop other programs using ports 5200 or 3200.
+Run `.
+estart.ps1` or double-click `restart.cmd`. It rebuilds the API and restarts both servers, with logs in `.logs/`. It will not stop other programs using ports 5200 or 3200.
 
 ## Layout
 
@@ -80,5 +81,7 @@ Run `.estart.ps1` or double-click `restart.cmd`. It rebuilds the API and restar
 - `ExpenseTracker.Application`: services and ports.
 - `ExpenseTracker.Infrastructure`: EF Core, seeds and the `ClaudeBillReaderAdapter`.
 - `ExpenseTracker.Api`: HTTP endpoints only.
+
+Categories live in one `Categories` table (built-in and household-added, with a flag for which fill the pantry). Bills, items, budgets, recurring bills, item rules, learned shops, charts and inflation rates link to it by `CategoryId`; `CategoryRegistry` maps names to Ids so the domain can keep working with names. Every table has an `Id` primary key.
 
 Limits are in `appsettings.json` under `Bills`. Inflation, market prices and timelines are rows in the database and do not update themselves.

@@ -2,12 +2,13 @@ using ExpenseTracker.Application.Models;
 using ExpenseTracker.Application.Ports;
 using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Bills;
+using ExpenseTracker.Domain.Categorisation;
 using ExpenseTracker.Domain.Household;
 
 namespace ExpenseTracker.Application.Services;
 
 /// <summary>The pantry and shopping list.</summary>
-public sealed class PantryService(IStore<PantryItem> pantry, IStore<ShoppingItem> shopping, IBillRepository bills, IItemMappingRepository mappings, IStore<ToBuyMonthlyFill> fills, IStore<PantryCategory> pantryCategories, CategoryService categories, ITodayProvider today)
+public sealed class PantryService(IStore<PantryItem> pantry, IStore<ShoppingItem> shopping, IBillRepository bills, IItemMappingRepository mappings, IStore<ToBuyMonthlyFill> fills, IStore<SpendingCategory> spendingCategories, CategoryService categories, ITodayProvider today)
 {
     /// <summary>Items expiring within this many days are flagged.</summary>
     public const int ExpirySoonDays = 3;
@@ -25,17 +26,15 @@ public sealed class PantryService(IStore<PantryItem> pantry, IStore<ShoppingItem
 
     /// <summary>The categories whose bought items go into the pantry.</summary>
     public async Task<IReadOnlyList<string>> PantryCategoryNamesAsync(CancellationToken ct) =>
-        (await pantryCategories.ListAsync(ct)).Select(c => c.Name).ToList();
+        (await spendingCategories.ListAsync(ct)).Where(c => c.InPantry).Select(c => c.Name).ToList();
 
     /// <summary>Replaces the categories that fill the pantry.</summary>
     public async Task SetPantryCategoriesAsync(IReadOnlyList<string> names, CancellationToken ct)
     {
         var wanted = names.Select(n => n.Trim()).Distinct().ToList();
         foreach (var name in wanted) await categories.RequireAsync(name, ct);
-        var current = await pantryCategories.ListAsync(ct);
-        foreach (var c in current.Where(c => !wanted.Contains(c.Name))) pantryCategories.Remove(c);
-        foreach (var name in wanted.Where(n => current.All(c => c.Name != n))) pantryCategories.Add(new PantryCategory(name));
-        await pantryCategories.SaveAsync(ct);
+        foreach (var c in await spendingCategories.ListAsync(ct)) c.FillPantry(wanted.Contains(c.Name, StringComparer.OrdinalIgnoreCase));
+        await spendingCategories.SaveAsync(ct);
     }
 
     /// <summary>Stocks the items of a saved bill whose category (their own, else the bill's) fills the pantry.</summary>
@@ -202,7 +201,7 @@ public sealed class PantryService(IStore<PantryItem> pantry, IStore<ShoppingItem
     private async Task FillForMonthAsync(CancellationToken ct)
     {
         var month = today.Today.ToString("yyyy-MM");
-        if (await fills.FindAsync(month, ct) is not null) return;
+        if ((await fills.ListAsync(ct)).Any(f => f.Month == month)) return;
         var open = (await shopping.ListAsync(ct)).Where(s => !s.Done).Select(s => s.Key).ToList();
         var items = ToBuySuggestions.Build(await bills.GetAllAsync(ct), open, await mappings.GetAllAsync(ct), today.Today);
         foreach (var name in items.Select(t => t.NameSi ?? t.Name).DistinctBy(ItemTotals.KeyOf)) await AddToListAsync(ItemTotals.KeyOf(name), name, ct);

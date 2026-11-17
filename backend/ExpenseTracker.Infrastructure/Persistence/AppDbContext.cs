@@ -18,8 +18,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<WhatsAppMessage> WhatsAppMessages => Set<WhatsAppMessage>();
     public DbSet<WhatsAppConfig> WhatsAppConfigs => Set<WhatsAppConfig>();
     public DbSet<ToBuyMonthlyFill> ToBuyMonthlyFills => Set<ToBuyMonthlyFill>();
-    public DbSet<CustomCategory> CustomCategories => Set<CustomCategory>();
-    public DbSet<PantryCategory> PantryCategories => Set<PantryCategory>();
+    public DbSet<SpendingCategory> Categories => Set<SpendingCategory>();
     public DbSet<SavingsGoal> SavingsGoals => Set<SavingsGoal>();
     public DbSet<RecurringBill> RecurringBills => Set<RecurringBill>();
     public DbSet<PantryItem> PantryItems => Set<PantryItem>();
@@ -35,6 +34,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     /// <inheritdoc />
+    /// <inheritdoc />
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        // Taken from the tracked rows, not re-read, so it also works inside an open transaction.
+        var changed = ChangeTracker.Entries<SpendingCategory>().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Select(e => (e.Entity, Deleted: e.State == EntityState.Deleted)).ToList();
+        var saved = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        foreach (var (category, deleted) in changed)
+        {
+            if (deleted) CategoryRegistry.Forget(category.Id);
+            else CategoryRegistry.Remember(category.Id, category.Name);
+        }
+        return saved;
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.UseCollation("Latin1_General_100_CI_AS_SC");
@@ -47,7 +61,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Address).HasMaxLength(400);
             e.Property(x => x.AddressSi).HasMaxLength(400);
             e.Property(x => x.BillNo).HasMaxLength(100);
-            e.Property(x => x.Category).HasMaxLength(50);
+            e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
             e.Property(x => x.Payment).HasMaxLength(100);
             e.Property(x => x.PaymentSi).HasMaxLength(100);
             e.Property(x => x.FileName).HasMaxLength(260);
@@ -65,7 +79,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 i.Property(x => x.NameSi).HasMaxLength(300);
                 i.Property(x => x.Unit).HasMaxLength(20);
                 i.Property(x => x.MarketKey).HasMaxLength(100);
-                i.Property(x => x.Category).HasMaxLength(50);
+                i.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
                 i.Property(x => x.Qty).HasPrecision(18, 3);
                 i.Property(x => x.Price).HasPrecision(18, 2);
                 i.Property(x => x.MarkedPrice).HasPrecision(18, 2);
@@ -85,41 +99,35 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         b.Entity<LearnedMerchant>(e =>
         {
-            e.HasKey(x => x.Merchant);
+            e.HasIndex(x => x.Merchant).IsUnique();
             e.Property(x => x.Merchant).HasMaxLength(200);
-            e.Property(x => x.Category).HasMaxLength(50);
+            e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
         });
 
         b.Entity<ItemMapping>(e =>
         {
-            e.HasKey(x => new { x.KeyA, x.KeyB });
+            e.HasIndex(x => new { x.KeyA, x.KeyB }).IsUnique();
             e.Property(x => x.KeyA).HasMaxLength(200);
             e.Property(x => x.KeyB).HasMaxLength(200);
         });
 
-        b.Entity<PantryCategory>(e =>
+        b.Entity<SpendingCategory>(e =>
         {
-            e.HasKey(x => x.Name);
+            e.ToTable("Categories");
             e.Property(x => x.Name).HasMaxLength(BillCategory.MaxLength);
-            e.HasData(new { Name = BillCategory.Groceries });
-        });
-
-        b.Entity<CustomCategory>(e =>
-        {
-            e.HasKey(x => x.Name);
-            e.Property(x => x.Name).HasMaxLength(BillCategory.MaxLength);
+            e.HasIndex(x => x.Name).IsUnique();
         });
 
         b.Entity<ToBuyMonthlyFill>(e =>
         {
-            e.HasKey(x => x.Month);
+            e.HasIndex(x => x.Month).IsUnique();
             e.Property(x => x.Month).HasMaxLength(7);
         });
 
         b.Entity<Budget>(e =>
         {
-            e.HasKey(x => x.Category);
-            e.Property(x => x.Category).HasMaxLength(50);
+            e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
+            e.HasIndex(x => x.Category).IsUnique();
             e.Property(x => x.MonthlyLimit).HasPrecision(18, 2);
         });
 
@@ -133,7 +141,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<RecurringBill>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(200);
-            e.Property(x => x.Category).HasMaxLength(50);
+            e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
             e.Property(x => x.Amount).HasPrecision(18, 2);
         });
 
@@ -151,9 +159,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         b.Entity<ItemCategoryRule>(e =>
         {
-            e.HasKey(x => x.Key);
+            e.HasIndex(x => x.Key).IsUnique();
             e.Property(x => x.Key).HasMaxLength(200);
-            e.Property(x => x.Category).HasMaxLength(BillCategory.MaxLength);
+            e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
         });
 
         b.Entity<Settlement>(e =>
@@ -170,14 +178,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.GroupBy).HasMaxLength(20);
             e.Property(x => x.Period).HasMaxLength(20);
             e.Property(x => x.ChartType).HasMaxLength(20);
-            e.Property(x => x.Category).HasMaxLength(BillCategory.MaxLength);
+            e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
             e.Property(x => x.Shop).HasMaxLength(200);
             e.Property(x => x.CreatedBy).HasMaxLength(50);
         });
 
         b.Entity<AlertDigest>(e =>
         {
-            e.HasKey(x => x.Day);
+            e.HasIndex(x => x.Day).IsUnique();
             e.Property(x => x.Day).HasMaxLength(10);
         });
 
@@ -212,7 +220,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         b.Entity<MarketPrice>(e =>
         {
-            e.HasKey(x => x.Key);
+            e.HasIndex(x => x.Key).IsUnique();
             e.Property(x => x.Key).HasMaxLength(100);
             e.Property(x => x.Price).HasPrecision(18, 2);
             e.Property(x => x.Unit).HasMaxLength(20);
@@ -223,7 +231,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<InflationRate>(e =>
         {
             e.Property(x => x.Label).HasMaxLength(100);
-            e.Property(x => x.Category).HasMaxLength(50);
+            e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
             e.Property(x => x.Note).HasMaxLength(100);
             e.Property(x => x.Rate).HasPrecision(5, 2);
             e.Property(x => x.PreviousRate).HasPrecision(5, 2);

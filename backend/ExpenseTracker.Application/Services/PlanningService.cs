@@ -46,7 +46,7 @@ public sealed class PlanningService(
     /// <summary>Sets or removes a category's budget.</summary>
     public async Task SetBudgetAsync(SetBudgetRequest r, CancellationToken ct)
     {
-        var existing = await budgets.FindAsync(r.Category ?? "", ct);
+        var existing = (await budgets.ListAsync(ct)).FirstOrDefault(b => b.Category == r.Category);
         if (r.Limit is null)
         {
             if (existing is not null) budgets.Remove(existing);

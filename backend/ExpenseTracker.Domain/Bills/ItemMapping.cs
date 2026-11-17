@@ -13,6 +13,7 @@ public sealed class ItemMapping
         Same = same;
     }
 
+    public int Id { get; private set; }
     public string KeyA { get; private set; }
     public string KeyB { get; private set; }
     public bool Same { get; private set; }

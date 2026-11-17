@@ -8,5 +8,6 @@ public sealed class ToBuyMonthlyFill
     /// <summary>Creates the record for a month, as yyyy-MM.</summary>
     public ToBuyMonthlyFill(string month) => Month = month;
 
+    public int Id { get; private set; }
     public string Month { get; private set; }
 }

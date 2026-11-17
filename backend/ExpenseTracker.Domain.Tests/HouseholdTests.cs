@@ -117,10 +117,10 @@ public class HouseholdTests
     [Theory]
     [InlineData("  ")]
     [InlineData(null)]
-    public void Custom_category_needs_a_name(string? name) => Assert.Throws<DomainException>(() => new CustomCategory(name));
+    public void Custom_category_needs_a_name(string? name) => Assert.Throws<DomainException>(() => new ExpenseTracker.Domain.Categorisation.SpendingCategory(name));
 
     [Fact]
-    public void Custom_category_name_is_trimmed() => Assert.Equal("School fees", new CustomCategory(" School fees ").Name);
+    public void Custom_category_name_is_trimmed() => Assert.Equal("School fees", new ExpenseTracker.Domain.Categorisation.SpendingCategory(" School fees ").Name);
 
     [Fact]
     public void Credit_card_statement_is_suggested_as_credit_card()

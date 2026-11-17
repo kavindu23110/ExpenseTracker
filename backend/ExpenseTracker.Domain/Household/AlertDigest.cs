@@ -8,5 +8,6 @@ public sealed class AlertDigest
     /// <summary>Marks a day, as yyyy-MM-dd.</summary>
     public AlertDigest(string day) { Day = day; }
 
+    public int Id { get; private set; }
     public string Day { get; private set; }
 }

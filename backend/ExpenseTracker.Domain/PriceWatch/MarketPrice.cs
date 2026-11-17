@@ -15,6 +15,7 @@ public sealed class MarketPrice
         Description = description;
     }
 
+    public int Id { get; private set; }
     public string Key { get; private set; }
     public decimal Price { get; private set; }
     public string Unit { get; private set; }

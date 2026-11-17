@@ -21,6 +21,8 @@ public static class DependencyInjection
     /// <summary>Adds the infrastructure layer.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
+        CategoryRegistry.UseDatabase(config.GetConnectionString("Default"));
+        CategoryRegistry.UseDatabase(config.GetConnectionString("Default"));
         services.AddDbContext<AppDbContext>(o => o.UseSqlServer(config.GetConnectionString("Default"), sql => sql.EnableRetryOnFailure(6, TimeSpan.FromSeconds(30), null)));
         // Containers restart with empty disks, so sign-in keys live in the database.
         services.AddDataProtection().SetApplicationName("ExpenseTracker").PersistKeysToDbContext<AppDbContext>();
