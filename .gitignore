@@ -10,4 +10,4 @@ node_modules/
 .next-e2e/
 test-results/
 playwright-report/
-e2e/.auth/
+frontend/e2e/.auth/
