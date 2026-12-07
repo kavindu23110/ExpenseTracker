@@ -40,7 +40,7 @@ Hosted the same way as DDoc: private, with no host ports, and reached only throu
 
 1. Create a SQL login named `expense_app` with access to the `ExpenseTracker` database, and put its password in `.env` next to `compose.yaml` as `SQL_PASSWORD`. SQL Server must accept TCP connections on port 1433.
 2. Run `docker compose up -d --build`.
-3. Sign Claude Code in, once: `docker compose exec -it api claude`, then `/login`.
+3. Sign Claude Code in, once: `docker compose exec -it api claude`, then `/login`. To switch accounts later, run `claude-account.cmd`.
 4. Create the owner account straight away, because the first visitor becomes the owner.
 
 To deploy code changes later, run `redeploy.cmd`.

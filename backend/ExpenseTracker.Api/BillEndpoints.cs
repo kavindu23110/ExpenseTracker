@@ -50,6 +50,9 @@ public static class BillEndpoints
         api.MapPut("/bills/{id:int}", async (int id, EditBillRequest r, IBillFilingService s, CancellationToken ct) =>
             await s.EditAsync(id, r, ct) ? Results.NoContent() : Results.NotFound());
 
+        api.MapDelete("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
+            await s.RemoveAsync(id, ct) ? Results.NoContent() : Results.NotFound());
+
         api.MapPut("/bills/{id:int}/category", async (int id, ChangeBillCategoryRequest r, IBillFilingService s, CancellationToken ct) =>
             await s.ChangeCategoryAsync(id, r.Category, ct) ? Results.NoContent() : Results.NotFound());
 

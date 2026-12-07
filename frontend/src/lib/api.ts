@@ -33,6 +33,7 @@ export const api = {
     request<void>(`/api/bills/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bill) }),
   changeBillCategory: (id: number, category: string) =>
     request<void>(`/api/bills/${id}/category`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category }) }),
+  deleteBill: (id: number) => request<void>(`/api/bills/${id}`, { method: "DELETE" }),
   bill: (id: number) => request<BillDetail>(`/api/bills/${id}`),
   scan: (file: File, lang: string) => {
     const form = new FormData();

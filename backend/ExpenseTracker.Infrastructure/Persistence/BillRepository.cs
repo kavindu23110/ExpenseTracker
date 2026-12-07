@@ -45,6 +45,16 @@ public sealed class BillRepository(AppDbContext db) : IBillRepository
     }
 
     /// <inheritdoc />
+    public async Task<bool> RemoveAsync(int id, CancellationToken ct)
+    {
+        var bill = await db.Bills.Include(b => b.File).AsSplitQuery().FirstOrDefaultAsync(b => b.Id == id, ct);
+        if (bill is null) return false;
+        db.Bills.Remove(bill);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <inheritdoc />
     public async Task<bool> ChangeCategoryAsync(int id, string category, CancellationToken ct)
     {
         var bill = await db.Bills.FirstOrDefaultAsync(b => b.Id == id, ct);

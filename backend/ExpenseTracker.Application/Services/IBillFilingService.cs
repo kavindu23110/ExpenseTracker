@@ -15,6 +15,9 @@ public interface IBillFilingService
     /// <summary>Changes a saved bill's category; false when there is no such bill.</summary>
     Task<bool> ChangeCategoryAsync(int id, string? category, CancellationToken ct);
 
+    /// <summary>Deletes a saved bill; false when there is no such bill.</summary>
+    Task<bool> RemoveAsync(int id, CancellationToken ct);
+
     /// <summary>Returns one bill's details.</summary>
     Task<BillDetailDto?> GetAsync(int id, CancellationToken ct);
 

@@ -4,7 +4,7 @@ COPY . .
 RUN dotnet publish ExpenseTracker.Api/ExpenseTracker.Api.csproj -c Release -o /app
 
 FROM node:22-slim AS cli
-RUN npm install -g @anthropic-ai/claude-code@2.1.312
+RUN npm install -g @anthropic-ai/claude-code@2.1.337
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 COPY --from=cli /usr/local/bin/node /usr/local/bin/node

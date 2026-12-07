@@ -49,3 +49,12 @@ test("a duplicate bill is refused", async ({ page }) => {
   await enterBread();
   await expect(page.getByRole("alert").filter({ hasText: "already saved" })).toBeVisible();
 });
+
+test("a bill can be deleted", async ({ page }) => {
+  await addManualBill(page, { shop: "Gone Store", category: "Groceries", lines: [{ name: "Milk", price: 90 }] });
+  await openBill(page, "Gone Store");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("region", { name: "Bill details" }).getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Bill details" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /bill from Gone Store/ })).toHaveCount(0);
+});

@@ -39,6 +39,11 @@ function CategoryPicker({ id, value, categories }: { id: number; value: string; 
 export function BillDetails({ id, categories, onClose }: { id: number; categories: string[]; onClose: () => void }) {
   const { data: b, isError } = useQuery({ queryKey: ["bill", id], queryFn: () => api.bill(id) });
   const [editing, setEditing] = useState(false);
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () => api.deleteBill(id),
+    onSuccess: () => { onClose(); queryClient.removeQueries({ queryKey: ["bill", id] }); queryClient.invalidateQueries(); },
+  });
   if (isError) return <Card label="Bill details"><p role="alert" className="text-sm text-warn">This bill could not be loaded.</p></Card>;
   if (!b) return <Card label="Bill details"><p role="status" className="text-sm text-muted">Loading bill…</p></Card>;
   if (editing) return <Card label="Edit bill" className="gap-4"><h2 className="text-xl font-extrabold">Edit bill</h2><BillEditForm bill={b} categories={categories} onDone={() => setEditing(false)} /></Card>;
@@ -58,9 +63,12 @@ export function BillDetails({ id, categories, onClose }: { id: number; categorie
         </div>
         <span className="flex flex-none gap-2">
           <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Edit</button>
+          <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the bill from ${b.merchant} on ${shortDate(b.date)}? This can't be undone.`)) remove.mutate(); }} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold text-warn">Delete</button>
           <button type="button" onClick={onClose} aria-label="Close bill details" className="flex size-11 flex-none items-center justify-center rounded-[10px] border border-line bg-white text-ink-2"><X size={18} aria-hidden /></button>
         </span>
       </div>
+
+      {remove.isError && <p role="alert" className="text-sm font-semibold text-warn">{remove.error.message}</p>}
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <Fact label="Bill no." mono>{b.billNo ?? "—"}</Fact>

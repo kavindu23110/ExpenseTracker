@@ -45,6 +45,9 @@ public sealed class BillFilingService(IBillRepository bills, PantryService pantr
         return updated;
     }
 
+    /// <inheritdoc />
+    public Task<bool> RemoveAsync(int id, CancellationToken ct) => bills.RemoveAsync(id, ct);
+
     // A picked category is remembered for the item; setting a remembered item back to the bill's category forgets it.
     // A category that matches the bill teaches nothing, so it never creates or changes a rule.
     private async Task RememberAsync(IEnumerable<BillItemDto> items, string billCategory, CancellationToken ct)

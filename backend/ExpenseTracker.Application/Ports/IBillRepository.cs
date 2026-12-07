@@ -23,6 +23,9 @@ public interface IBillRepository
     /// <summary>Saves a change to a bill; false when there is no such bill.</summary>
     Task<bool> UpdateAsync(int id, Action<Bill> change, CancellationToken ct);
 
+    /// <summary>Deletes a bill with its items, charges and file; false when there is no such bill.</summary>
+    Task<bool> RemoveAsync(int id, CancellationToken ct);
+
     /// <summary>Changes a saved bill's category and remembers it for the shop; false when there is no such bill.</summary>
     Task<bool> ChangeCategoryAsync(int id, string category, CancellationToken ct);
 }
