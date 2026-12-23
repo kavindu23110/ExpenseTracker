@@ -43,7 +43,7 @@ public sealed class CategoryService(IStore<SpendingCategory> categories, IBillRe
         if ((await categories.ListAsync(ct)).FirstOrDefault(c => !c.BuiltIn && c.Name == name) is not { } category) return false;
         var inUse = (await bills.GetAllAsync(ct)).Any(b => b.Category == category.Name || b.Items.Any(i => i.Category == category.Name))
             || (await budgets.ListAsync(ct)).Any(b => b.Category == category.Name)
-            || (await recurring.ListAsync(ct)).Any(b => b.Category == category.Name)
+            || (await recurring.ListAsync(ct)).Any(b => b.Category == category.Name || b.Changes.Any(c => c.Category == category.Name))
             || (await charts.ListAsync(ct)).Any(c => c.Category == category.Name);
         if (inUse) throw new DomainException($"{category.Name} is used by a bill, item, budget, recurring bill or chart, so it can't be removed.");
         categories.Remove(category);

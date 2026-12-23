@@ -11,7 +11,10 @@ export interface BudgetRow { category: string; limit: number | null; spent: numb
 export interface Goal { id: number; name: string; target: number; dueDate: string; saved: number; monthlyNeeded: number; percent: number }
 
 /** A recurring bill this month. */
-export interface RecurringBill { id: number; name: string; amount: number; dayOfMonth: number; category: string; dueDate: string; status: "paid" | "overdue" | "dueSoon" | "upcoming" }
+export interface RecurringBill { id: number; name: string; amount: number; dayOfMonth: number; category: string; dueDate: string; status: "paid" | "overdue" | "dueSoon" | "upcoming"; upcoming: { month: string; amount: number; dayOfMonth: number; category: string }[]; logged: { date: string; amount: number; category: string }[] }
+
+/** A change to a recurring bill for the months from..until (yyyy-MM); a blank until has no end. */
+export interface RecurringEdit { name: string; amount: number; dayOfMonth: number; category: string; from: string; until: string | null; updateLoggedAmount: boolean; updateLoggedCategory: boolean }
 
 /** The planning page. */
 export interface Planning { month: string; categories: string[]; budgets: BudgetRow[]; goals: Goal[]; bills: RecurringBill[]; remindersDue: number; customCategories: string[]; subscriptions: Subscription[] }

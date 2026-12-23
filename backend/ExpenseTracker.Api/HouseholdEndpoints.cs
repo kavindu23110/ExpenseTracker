@@ -19,6 +19,7 @@ public static class HouseholdEndpoints
         api.MapDelete("/goals/{id:int}", async (int id, PlanningService s, CancellationToken ct) => Done(await s.RemoveGoalAsync(id, ct)));
         api.MapPost("/recurring", async (AddRecurringBillRequest r, PlanningService s, CancellationToken ct) => { await s.AddRecurringAsync(r, ct); return Results.NoContent(); });
         api.MapPost("/recurring/{id:int}/pay", async (int id, PayBillRequest r, PlanningService s, CancellationToken ct) => Done(await s.PayAsync(id, r.Amount, ct)));
+        api.MapPut("/recurring/{id:int}", async (int id, EditRecurringBillRequest r, PlanningService s, CancellationToken ct) => Done(await s.EditRecurringAsync(id, r, ct)));
         api.MapDelete("/recurring/{id:int}", async (int id, PlanningService s, CancellationToken ct) => Done(await s.RemoveRecurringAsync(id, ct)));
 
         api.MapGet("/statistics", (StatisticsService s, CancellationToken ct) => s.GetAsync(ct));

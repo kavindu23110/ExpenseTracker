@@ -35,6 +35,42 @@ test("a monthly budget can be set", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Set budget for Groceries" })).toHaveText("Change");
 });
 
+test("a recurring bill can be edited for chosen months", async ({ page }) => {
+  await page.goto("/");
+  await openTab(page, "Budgets & bills");
+  const card = page.getByRole("region", { name: "Recurring bills" });
+  await card.getByLabel("Bill", { exact: true }).fill("Fibre");
+  await card.getByLabel("Usual amount").fill("1000");
+  await card.getByLabel("Due day").fill("15");
+  await card.getByRole("button", { name: "Add bill" }).click();
+  await card.getByRole("button", { name: "Mark paid" }).click();
+  await expect(card.getByText("Rs 1,000 usual")).toBeVisible();
+
+  // From next month for two months: this month and its payment stay as they are.
+  const form = card.getByRole("form", { name: "Edit Fibre" });
+  await card.getByRole("button", { name: "Edit Fibre" }).click();
+  await form.getByLabel("Usual amount").fill("1500");
+  await form.getByLabel("From").selectOption({ index: (await form.getByLabel("From").evaluate((s: HTMLSelectElement) => s.selectedIndex)) + 1 });
+  await form.getByLabel("Until").selectOption({ index: 2 });
+  await expect(form.getByText("already logged")).toHaveCount(0);
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(card.getByText("Rs 1,000 usual")).toBeVisible();
+  await expect(card.getByText(/^From .*: Rs 1,500, due day 15/)).toBeVisible();
+  await expect(card.getByText(/^From .*: Rs 1,000, due day 15/)).toBeVisible();
+
+  // From this month on, correcting the payment already logged too.
+  await card.getByRole("button", { name: "Edit Fibre" }).click();
+  await form.getByLabel("Usual amount").fill("1200");
+  await expect(form.getByText("1 payment already logged")).toBeVisible();
+  await form.getByLabel(/Change the amount/).check();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(card.getByText("Rs 1,200 usual")).toBeVisible();
+  await expect(card.getByText(/^From .*: Rs/)).toHaveCount(0);
+  await openTab(page, "Expenses");
+  await expect(page.getByRole("row", { name: /bill from Fibre .*Rs 1,200/ })).toBeVisible();
+});
+
 test("a member can build, save and delete a custom chart", async ({ page }) => {
   await page.goto("/");
   await openTab(page, "Statistics");

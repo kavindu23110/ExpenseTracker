@@ -6,8 +6,17 @@ public sealed record BudgetRowDto(string Category, decimal? Limit, decimal Spent
 /// <summary>A savings goal and what it needs each month.</summary>
 public sealed record SavingsGoalDto(int Id, string Name, decimal Target, string DueDate, decimal Saved, decimal MonthlyNeeded, int Percent);
 
-/// <summary>A recurring bill and its status this month.</summary>
-public sealed record RecurringBillDto(int Id, string Name, decimal Amount, int DayOfMonth, string Category, string DueDate, string Status);
+/// <summary>A recurring bill as it is this month, its later changes and the payments logged for it.</summary>
+public sealed record RecurringBillDto(int Id, string Name, decimal Amount, int DayOfMonth, string Category, string DueDate, string Status, IReadOnlyList<RecurringTermsDto> Upcoming, IReadOnlyList<LoggedPaymentDto> Logged);
+
+/// <summary>A recurring bill's terms starting in a month; Month is yyyy-MM.</summary>
+public sealed record RecurringTermsDto(string Month, decimal Amount, int DayOfMonth, string Category);
+
+/// <summary>An expense logged by marking a recurring bill paid.</summary>
+public sealed record LoggedPaymentDto(string Date, decimal Amount, string Category);
+
+/// <summary>Changes a recurring bill for the months From to Until (yyyy-MM), or for good without Until. Payments already logged in those months change only when asked.</summary>
+public sealed record EditRecurringBillRequest(string Name, decimal Amount, int DayOfMonth, string Category, string? From, string? Until, bool UpdateLoggedAmount = false, bool UpdateLoggedCategory = false);
 
 /// <summary>Everything on the planning page.</summary>
 public sealed record PlanningDto(string Month, IReadOnlyList<string> Categories, IReadOnlyList<BudgetRowDto> Budgets, IReadOnlyList<SavingsGoalDto> Goals, IReadOnlyList<RecurringBillDto> Bills, int RemindersDue, IReadOnlyList<string> CustomCategories, IReadOnlyList<SubscriptionDto> Subscriptions);

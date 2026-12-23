@@ -24,7 +24,8 @@ public sealed class PlanningService(
     {
         var now = today.Today;
         var limits = (await budgets.ListAsync(ct)).ToDictionary(b => b.Category, b => b.MonthlyLimit);
-        var spent = (await billHistory.GetAllAsync(ct)).Where(b => b.Date.Year == now.Year && b.Date.Month == now.Month)
+        var history = await billHistory.GetAllAsync(ct);
+        var spent = history.Where(b => b.Date.Year == now.Year && b.Date.Month == now.Month)
             .SelectMany(b => b.AmountByCategory()).GroupBy(c => c.Category).ToDictionary(g => g.Key, g => g.Sum(c => c.Amount));
         var all = await categories.AllAsync(ct);
         var rows = all.Select(c =>
@@ -36,12 +37,13 @@ public sealed class PlanningService(
         var goalRows = (await goals.ListAsync(ct)).OrderBy(g => g.DueDate)
             .Select(g => new SavingsGoalDto(g.Id, g.Name, g.Target, g.DueDate.ToString("yyyy-MM-dd"), g.Saved, g.MonthlyNeeded(now), Percent(g.Saved, g.Target))).ToList();
         var reminderDays = options.Value.ReminderDays;
+        var logged = history.Where(b => b.RecurringBillId is not null).ToLookup(b => b.RecurringBillId!.Value);
         var billRows = (await recurring.ListAsync(ct)).OrderBy(b => b.DueDate(now))
-            .Select(b => new RecurringBillDto(b.Id, b.Name, b.Amount, b.DayOfMonth, b.Category, b.DueDate(now).ToString("yyyy-MM-dd"), b.Status(now, reminderDays))).ToList();
+            .Select(b => ToDto(b, logged[b.Id], now, reminderDays)).ToList();
         var known = await shopAliases.ListAsync(ct);
         return new PlanningDto(now.ToString("yyyy-MM"), all, rows, goalRows, billRows,
             billRows.Count(b => b.Status is RecurringBill.Overdue or RecurringBill.DueSoon), await categories.CustomAsync(ct),
-            SubscriptionFinder.Find(await billHistory.GetAllAsync(ct), billRows.Select(b => ShopAlias.Resolve(known, b.Name)), now)
+            SubscriptionFinder.Find(history, billRows.SelectMany(b => logged[b.Id].Select(p => p.Merchant).Append(ShopAlias.Resolve(known, b.Name))), now)
                 .Select(s => new SubscriptionDto(s.Merchant, s.Amount, s.DayOfMonth, s.Category, s.Months)).ToList());
     }
 
@@ -96,6 +98,27 @@ public sealed class PlanningService(
         await recurring.SaveAsync(ct);
     }
 
+    /// <summary>Changes a recurring bill for the chosen months; false when it does not exist.</summary>
+    public async Task<bool> EditRecurringAsync(int id, EditRecurringBillRequest r, CancellationToken ct)
+    {
+        if (await recurring.FindAsync(id, ct) is not { } bill) return false;
+        await categories.RequireAsync(r.Category, ct);
+        var from = ParseMonth(r.From) ?? throw new DomainException("Choose the first month to change.");
+        var until = ParseMonth(r.Until);
+        bill.Rename(r.Name);
+        bill.Change(new RecurringTerms(r.Amount, r.DayOfMonth, r.Category), from, until);
+        if (r.UpdateLoggedAmount || r.UpdateLoggedCategory)
+        {
+            foreach (var payment in (await billStore.ListAsync(ct)).Where(b => b.RecurringBillId == id && b.IsPlainPayment && b.Date >= from && (until is null || b.Date < until.Value.AddMonths(1))))
+            {
+                if (r.UpdateLoggedAmount) payment.CorrectAmount(r.Amount);
+                if (r.UpdateLoggedCategory) payment.ChangeCategory(r.Category);
+            }
+        }
+        await recurring.SaveAsync(ct);
+        return true;
+    }
+
     /// <summary>Deletes a recurring bill; expenses already logged stay. False when it does not exist.</summary>
     public async Task<bool> RemoveRecurringAsync(int id, CancellationToken ct)
     {
@@ -109,15 +132,31 @@ public sealed class PlanningService(
     public async Task<bool> PayAsync(int id, decimal? amount, CancellationToken ct)
     {
         if (await recurring.FindAsync(id, ct) is not { } bill) return false;
-        var paid = amount ?? bill.Amount;
         var now = today.Today;
+        var terms = bill.TermsOn(now);
+        var paid = amount ?? terms.Amount;
         bill.MarkPaid(now);
         var content = new BillContent(BillLanguage.English, bill.Name, null, null, null, null, now, null, null, null, null, [new BillItem(bill.Name, 1, paid)], []);
-        var expense = Bill.Create(content, bill.Name, now, paid, bill.Category, scanned: false, null);
+        var expense = Bill.Create(content, bill.Name, now, paid, terms.Category, scanned: false, null);
         expense.MergeShop(ShopAlias.Resolve(await shopAliases.ListAsync(ct), expense.Merchant));
+        expense.LinkRecurring(bill.Id);
         billStore.Add(expense);
         await recurring.SaveAsync(ct);
         return true;
+    }
+
+    private static RecurringBillDto ToDto(RecurringBill b, IEnumerable<Bill> payments, DateOnly now, int reminderDays)
+    {
+        var terms = b.TermsOn(now);
+        return new(b.Id, b.Name, terms.Amount, terms.DayOfMonth, terms.Category, b.DueDate(now).ToString("yyyy-MM-dd"), b.Status(now, reminderDays),
+            b.UpcomingChanges(now).Select(u => new RecurringTermsDto(u.Month.ToString("yyyy-MM"), u.Terms.Amount, u.Terms.DayOfMonth, u.Terms.Category)).ToList(),
+            payments.Where(p => p.IsPlainPayment).OrderBy(p => p.Date).Select(p => new LoggedPaymentDto(p.Date.ToString("yyyy-MM-dd"), p.Amount, p.Category)).ToList());
+    }
+
+    private static DateOnly? ParseMonth(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        return DateOnly.TryParseExact(value + "-01", "yyyy-MM-dd", out var month) ? month : throw new DomainException("Choose a valid month.");
     }
 
     private static int Percent(decimal part, decimal whole) => whole == 0 ? 0 : (int)Math.Round(part / whole * 100, MidpointRounding.AwayFromZero);

@@ -95,6 +95,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("RecurringBillId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("Scanned")
                         .HasColumnType("bit");
 
@@ -881,6 +884,49 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ExpenseTracker.Domain.Bills.BillFile", "BillId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.RecurringBill", b =>
+                {
+                    b.OwnsMany("ExpenseTracker.Domain.Household.RecurringBillChange", "Changes", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.Property<int>("Category")
+                                .HasColumnType("int")
+                                .HasColumnName("CategoryId");
+
+                            b1.Property<int>("DayOfMonth")
+                                .HasColumnType("int");
+
+                            b1.Property<DateOnly>("From")
+                                .HasColumnType("date");
+
+                            b1.Property<int>("RecurringBillId")
+                                .HasColumnType("int");
+
+                            b1.Property<DateOnly?>("Until")
+                                .HasColumnType("date");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("RecurringBillId");
+
+                            b1.ToTable("RecurringBillChanges", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("RecurringBillId");
+                        });
+
+                    b.Navigation("Changes");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Domain.PriceWatch.PriceTimeline", b =>

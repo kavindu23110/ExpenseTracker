@@ -71,6 +71,23 @@ public sealed class Bill
         OriginalMerchant = null;
     }
 
+    /// <summary>The recurring bill this expense paid; null for any other bill.</summary>
+    public int? RecurringBillId { get; private set; }
+
+    /// <summary>Records which recurring bill this expense paid.</summary>
+    public void LinkRecurring(int id) => RecurringBillId = id;
+
+    /// <summary>True for a payment still as it was logged: one line and nothing else.</summary>
+    public bool IsPlainPayment => _items is [{ Qty: 1 }] && _charges.Count == 0;
+
+    /// <summary>Changes what a plain payment cost.</summary>
+    public void CorrectAmount(decimal amount)
+    {
+        if (!IsPlainPayment) throw new DomainException("Only a bill with a single line can have its amount corrected.");
+        var line = _items[0];
+        Edit(Merchant, Date, amount, [new BillItem(line.Name, 1, Money.Round(amount), line.Unit, line.NameSi, line.MarkedPrice, line.MarketKey, line.Category)]);
+    }
+
     /// <summary>Moves the bill to another category.</summary>
     public void ChangeCategory(string category)
     {

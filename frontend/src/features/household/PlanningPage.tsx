@@ -5,6 +5,7 @@ import { Bar } from "@/components/ui/Bar";
 import { Card } from "@/components/ui/Card";
 import { money, monthYear, shortDate } from "@/lib/format";
 import { householdApi } from "./householdApi";
+import { RecurringBillEditForm } from "./RecurringBillEditForm";
 import type { BudgetRow, Goal, Planning, RecurringBill } from "./types";
 import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
 import { useSaveAction } from "./useSaveAction";
@@ -79,7 +80,8 @@ function AddGoal() {
   );
 }
 
-function BillLine({ bill }: { bill: RecurringBill }) {
+function BillLine({ bill, month, categories }: { bill: RecurringBill; month: string; categories: string[] }) {
+  const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState(bill.amount.toString());
   const pay = useSaveAction(() => householdApi.payRecurring(bill.id, Number(amount)));
   const remove = useSaveAction(() => householdApi.removeRecurring(bill.id));
@@ -89,6 +91,7 @@ function BillLine({ bill }: { bill: RecurringBill }) {
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex flex-wrap items-center gap-2"><strong>{bill.name}</strong><Badge tone={status.tone}>{status.text}</Badge></span>
         <span className="text-[13px] text-muted">Due {shortDate(bill.dueDate)} · {bill.category}</span>
+        {bill.upcoming.map((u) => <span key={u.month} className="text-[13px] text-muted">From {monthYear(`${u.month}-01`)}: {money(u.amount)}, due day {u.dayOfMonth}, {u.category}</span>)}
       </div>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); pay.run(undefined); }}>
         {bill.status === "paid" ? <span className="font-mono text-sm">{money(bill.amount)} usual</span> : (
@@ -97,8 +100,10 @@ function BillLine({ bill }: { bill: RecurringBill }) {
             <button type="submit" disabled={pay.busy} className={PRIMARY}>Mark paid</button>
           </>
         )}
+        <button type="button" aria-label={`Edit ${bill.name}`} aria-expanded={editing} onClick={() => setEditing(!editing)} className={BUTTON}>Edit</button>
         <button type="button" disabled={remove.busy} onClick={() => { if (window.confirm(`Delete the recurring bill "${bill.name}"? Expenses already logged stay.`)) remove.run(undefined); }} className={BUTTON}>Delete</button>
       </form>
+      {editing && <RecurringBillEditForm bill={bill} month={month} categories={categories} onClose={() => setEditing(false)} />}
       {(pay.error || remove.error) && <p role="alert" className="w-full text-sm font-semibold text-warn">{pay.error || remove.error}</p>}
     </div>
   );
@@ -162,7 +167,7 @@ function Content({ data }: { data: Planning }) {
               <h2 className={HEADING}>Recurring bills</h2>
               <p className="text-[13px] text-muted">Marking a bill paid adds it to your expenses.</p>
             </div>
-            {data.bills.length === 0 ? <p className="text-[15px] text-muted">No recurring bills yet.</p> : <div>{data.bills.map((b) => <BillLine key={b.id} bill={b} />)}</div>}
+            {data.bills.length === 0 ? <p className="text-[15px] text-muted">No recurring bills yet.</p> : <div>{data.bills.map((b) => <BillLine key={`${b.id}|${b.amount}`} bill={b} month={data.month} categories={data.categories} />)}</div>}
             <AddBill categories={data.categories} />
           </Card>
           <Subscriptions items={data.subscriptions} />

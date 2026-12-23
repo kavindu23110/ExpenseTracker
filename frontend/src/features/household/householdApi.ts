@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import type { Alert, Balances, ChartDesign, ChartPoint, CustomChart, Member, Pantry, Planning, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
+import type { Alert, Balances, ChartDesign, ChartPoint, CustomChart, Member, Pantry, Planning, RecurringEdit, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
 
 async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -41,6 +41,7 @@ export const householdApi = {
   removeGoal: (id: number) => call<void>(`/api/goals/${id}`, "DELETE"),
   addRecurring: (name: string, amount: number, dayOfMonth: number, category: string) => call<void>("/api/recurring", "POST", { name, amount, dayOfMonth, category }),
   payRecurring: (id: number, amount: number) => call<void>(`/api/recurring/${id}/pay`, "POST", { amount }),
+  editRecurring: (id: number, edit: RecurringEdit) => call<void>(`/api/recurring/${id}`, "PUT", edit),
   removeRecurring: (id: number) => call<void>(`/api/recurring/${id}`, "DELETE"),
 
   prices: () => call<PriceHistoryRow[]>("/api/prices"),

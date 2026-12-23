@@ -160,6 +160,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
             e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.OwnsMany(x => x.Changes, c =>
+            {
+                c.ToTable("RecurringBillChanges");
+                c.WithOwner().HasForeignKey("RecurringBillId");
+                c.HasKey(x => x.Id);
+                c.Ignore(x => x.Terms);
+                c.Property(x => x.Category).HasConversion(CategoryRegistry.Converter).HasColumnName("CategoryId");
+                c.Property(x => x.Amount).HasPrecision(18, 2);
+            });
         });
 
         b.Entity<PantryItem>(e =>
