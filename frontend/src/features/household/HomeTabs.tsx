@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Ellipsis, ListChecks, ReceiptText, Tag, Wallet } from "lucide-react";
+import { Ellipsis, ListChecks, LogOut, ReceiptText, Tag, Wallet } from "lucide-react";
 import { useState } from "react";
 import { ExpensesPage } from "@/features/expenses/ExpensesPage";
 import { householdApi } from "./householdApi";
@@ -11,6 +11,7 @@ import { SettingsPage } from "./SettingsPage";
 import { StatisticsPage } from "./StatisticsPage";
 import { ToBuyPage } from "./ToBuyPage";
 import type { Member } from "./types";
+import { useSignOut } from "./useSignOut";
 
 const TABS = [
   { id: "expenses", name: "Expenses" },
@@ -36,6 +37,7 @@ export function HomeTabs({ user }: { user: Member }) {
   const [tab, setTab] = useState("expenses");
   const tabs = TABS.filter((t) => t.id !== "settings" || user.isOwner);
   const [moreOpen, setMoreOpen] = useState(false);
+  const { signOut, signingOut } = useSignOut();
   const open = (id: string) => {
     setTab(id);
     setMoreOpen(false);
@@ -48,20 +50,30 @@ export function HomeTabs({ user }: { user: Member }) {
   return (
     <>
       <nav aria-label="Main" className="hidden border-b border-line bg-white px-6 sm:block">
-        <div className="mx-auto flex max-w-[1280px] gap-1 overflow-x-auto py-2">
-          {tabs.map((t) => (
-            <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`inline-flex min-h-11 flex-none items-center gap-2 rounded-[10px] px-3.5 text-sm ${tab === t.id ? "bg-ink font-bold text-white" : "font-semibold text-ink-2"}`}>
-              {t.name}
-              {t.id === "tobuy" && toBuy > 0 && <span aria-label={`${toBuy} items to buy`} className="rounded-full bg-soft px-1.5 text-xs font-bold text-ink">{toBuy}</span>}
-              {t.id === "planning" && reminders > 0 && <span aria-label={`${reminders} bills need attention`} className="rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn">{reminders}</span>}
-            </button>
-          ))}
+        <div className="mx-auto flex max-w-[1280px] items-center gap-3">
+          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-2">
+            {tabs.map((t) => (
+              <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`inline-flex min-h-11 flex-none items-center gap-2 rounded-[10px] px-3.5 text-sm ${tab === t.id ? "bg-ink font-bold text-white" : "font-semibold text-ink-2"}`}>
+                {t.name}
+                {t.id === "tobuy" && toBuy > 0 && <span aria-label={`${toBuy} items to buy`} className="rounded-full bg-soft px-1.5 text-xs font-bold text-ink">{toBuy}</span>}
+                {t.id === "planning" && reminders > 0 && <span aria-label={`${reminders} bills need attention`} className="rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn">{reminders}</span>}
+              </button>
+            ))}
+          </div>
+          <button type="button" title={`Signed in as ${user.name}`} disabled={signingOut} onClick={signOut} className="inline-flex min-h-11 flex-none items-center gap-2 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold text-ink-2 disabled:opacity-50">
+            <LogOut size={18} aria-hidden />
+            Sign out
+          </button>
         </div>
       </nav>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
         {moreOpen && (
           <div className="flex flex-col border-b border-line p-2">
             {MORE_TABS.filter((t) => t.id !== "settings" || user.isOwner).map((t) => <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`min-h-12 rounded-[10px] px-4 text-left text-[15px] ${tab === t.id ? "bg-ink font-bold text-white" : "font-semibold text-ink-2"}`}>{t.name}</button>)}
+            <button type="button" disabled={signingOut} onClick={signOut} className="inline-flex min-h-12 items-center gap-2 rounded-[10px] px-4 text-left text-[15px] font-semibold text-ink-2 disabled:opacity-50">
+              <LogOut size={18} aria-hidden />
+              Sign out
+            </button>
           </div>
         )}
         <div className="grid grid-cols-5">

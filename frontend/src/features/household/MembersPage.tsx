@@ -6,6 +6,7 @@ import { householdApi } from "./householdApi";
 import type { Member } from "./types";
 import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
 import { useSaveAction } from "./useSaveAction";
+import { useSignOut } from "./useSignOut";
 
 function WhatsAppLink({ member }: { member: Member }) {
   const [number, setNumber] = useState(member.whatsAppNumber ?? "");
@@ -79,10 +80,7 @@ export function MembersPage({ user }: { user: Member }) {
   const [form, setForm] = useState({ name: "", password: "" });
   const add = useSaveAction(() => householdApi.addMember(form.name, form.password), () => setForm({ name: "", password: "" }));
   const remove = useSaveAction((id: number) => householdApi.removeMember(id));
-  const logout = async () => {
-    await householdApi.logout();
-    window.location.reload();
-  };
+  const { signOut, signingOut } = useSignOut();
   return (
     <>
       <h1 className="text-[32px] font-extrabold tracking-[-0.02em]">Household</h1>
@@ -92,7 +90,7 @@ export function MembersPage({ user }: { user: Member }) {
             <h2 className={HEADING}>Members</h2>
             <p className="text-[13px] text-muted">Everyone sees and can change the same bills, budgets and lists.</p>
           </div>
-          <button type="button" onClick={logout} className={BUTTON}>Sign out {user.name}</button>
+          <button type="button" disabled={signingOut} onClick={signOut} className={BUTTON}>Sign out {user.name}</button>
         </div>
         {data?.map((m) => (
           <div key={m.id} className="flex items-center justify-between gap-2 border-b border-line-soft pb-3 text-sm">
