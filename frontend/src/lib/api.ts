@@ -32,6 +32,8 @@ export const api = {
   shops: () => request<Shop[]>("/api/shops"),
   mergeShops: (names: string[], into: string) =>
     request<void>("/api/shops/merge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ names, into }) }),
+  differentShops: (names: string[]) =>
+    request<void>("/api/shops/different", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ names }) }),
   separateShop: (name: string) =>
     request<void>("/api/shops/separate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }),
   editBill: (id: number, bill: unknown) =>

@@ -216,6 +216,32 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("ShopAliases");
                 });
 
+            modelBuilder.Entity("ExpenseTracker.Domain.Bills.ShopDifference", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("KeyA")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("KeyB")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KeyA", "KeyB")
+                        .IsUnique();
+
+                    b.ToTable("ShopDifferences");
+                });
+
             modelBuilder.Entity("ExpenseTracker.Domain.Categorisation.LearnedMerchant", b =>
                 {
                     b.Property<int>("Id")

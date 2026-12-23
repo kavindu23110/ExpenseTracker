@@ -63,5 +63,6 @@ public sealed record DashboardDto(
     IReadOnlyList<PriceCheckDto> Checks,
     IReadOnlyList<ItemMonthDto> ItemMonths,
     IReadOnlyList<ItemQuestionDto> ItemQuestions,
+    IReadOnlyList<IReadOnlyList<string>> SimilarShops,
     IReadOnlyList<TimelineDto> Timelines,
     bool ReaderAvailable);

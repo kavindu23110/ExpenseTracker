@@ -11,6 +11,7 @@ public sealed class DashboardService(
     IBillRepository bills,
     IPriceWatchRepository priceWatch,
     IItemMappingRepository itemMappings,
+    IStore<ShopDifference> shopDifferences,
     IBillReaderStatus readerStatus,
     CategoryService categories,
     ITodayProvider today,
@@ -68,6 +69,7 @@ public sealed class DashboardService(
             BuildChecks(shown, markets),
             BuildItemMonths(all, mappings),
             ItemTotals.FindQuestions(all.SelectMany(b => b.Items), mappings).Select(q => new ItemQuestionDto(q.KeyA, q.NameA, q.KeyB, q.NameB)).ToList(),
+            SimilarShops.Find(all.Select(b => b.Merchant), await shopDifferences.ListAsync(ct)),
             timelines.Select(ToDto).ToList(),
             readerStatus.IsAvailable);
     }

@@ -98,9 +98,26 @@ test("shops can be merged, catch later bills, and be separated again", async ({ 
   await page.getByRole("button", { name: "Merge shops" }).click();
   await dialog.getByRole("button", { name: "Separate Tea House Kandy" }).click();
   await expect(dialog.getByRole("checkbox", { name: /^Tea House Kandy/ })).toBeVisible();
+  // Separated shops are not suggested again.
+  await expect(dialog.getByRole("region", { name: "Suggestions" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(page.getByText("Showing 1 of")).toBeVisible();
   await expect(filter.locator("option", { hasText: "Tea House Kandy" })).toHaveCount(1);
+});
+
+test("similar shop names are suggested for merging", async ({ page }) => {
+  for (const [i, shop] of ["Sunrise", "sunrise", "Sunrize", "Moonlight", "Moonlight Galle"].entries()) {
+    await addManualBill(page, { shop, category: "Dining", lines: [{ name: "Cake", price: 20 + i }] });
+  }
+  const dialog = page.getByRole("dialog", { name: "Merge shops" });
+  await page.getByRole("button", { name: "Merge shops 2 suggested" }).click();
+  await dialog.getByRole("button", { name: "Merge into Sunrise" }).click();
+  await expect(dialog.getByText("Merged: Sunrize")).toBeVisible();
+  await dialog.getByRole("button", { name: "Moonlight, Moonlight Galle are different shops" }).click();
+  await expect(dialog.getByRole("region", { name: "Suggestions" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Merge shops", exact: true })).toBeVisible();
 });
 
 test("a bill can be deleted", async ({ page }) => {

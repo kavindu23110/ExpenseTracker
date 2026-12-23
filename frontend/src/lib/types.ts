@@ -127,6 +127,8 @@ export interface Dashboard {
   checks: PriceCheck[];
   itemMonths: { month: string; total: number; items: { name: string; nameSi: string | null; qty: number; unit: string | null; amount: number; keys: string[]; names: string[] }[] }[];
   itemQuestions: { keyA: string; nameA: string; keyB: string; nameB: string }[];
+  /** Groups of shop names that may be the same shop, the most used name first. */
+  similarShops: string[][];
   timelines: Timeline[];
   readerAvailable: boolean;
 }

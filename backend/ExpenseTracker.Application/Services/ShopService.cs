@@ -14,8 +14,11 @@ public sealed record MergeShopsRequest(IReadOnlyList<string>? Names, string? Int
 /// <summary>A merged name to make its own shop again.</summary>
 public sealed record SeparateShopRequest(string? Name);
 
+/// <summary>Suggested names that are different shops.</summary>
+public sealed record DifferentShopsRequest(IReadOnlyList<string>? Names);
+
 /// <summary>Merges shop names that mean the same shop, and separates them again.</summary>
-public sealed class ShopService(IStore<ShopAlias> aliases, IStore<Bill> bills, IBillRepository billHistory, IStore<CustomChart> charts)
+public sealed class ShopService(IStore<ShopAlias> aliases, IStore<ShopDifference> differences, IStore<Bill> bills, IBillRepository billHistory, IStore<CustomChart> charts)
 {
     /// <summary>Every shop by name.</summary>
     public async Task<IReadOnlyList<ShopDto>> ListAsync(CancellationToken ct)
@@ -57,12 +60,25 @@ public sealed class ShopService(IStore<ShopAlias> aliases, IStore<Bill> bills, I
         await aliases.SaveAsync(ct);
     }
 
-    /// <summary>Gives a merged name its own bills back; false when it is not merged. Charts stay on the kept shop.</summary>
+    /// <summary>Remembers that the names are all different shops, so merging them is not suggested again.</summary>
+    public async Task KeepApartAsync(DifferentShopsRequest r, CancellationToken ct)
+    {
+        var names = (r.Names ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).DistinctBy(n => n.Trim().ToLowerInvariant()).ToList();
+        if (names.Count < 2) throw new DomainException("Choose at least two shops.");
+        if (names.Any(n => n.Trim().Length > 200)) throw new DomainException("The shop name is too long.");
+        var known = await differences.ListAsync(ct);
+        foreach (var (a, b) in names.SelectMany((a, i) => names.Skip(i + 1).Select(b => (a, b))))
+            if (!known.Any(d => d.IsAbout(a, b))) differences.Add(new ShopDifference(a, b));
+        await differences.SaveAsync(ct);
+    }
+
+    /// <summary>Gives a merged name its own bills back, and stops suggesting that merge; false when it is not merged. Charts stay on the kept shop.</summary>
     public async Task<bool> SeparateAsync(string? name, CancellationToken ct)
     {
         if ((await aliases.ListAsync(ct)).FirstOrDefault(a => ShopAlias.Same(a.Name, name)) is not { } alias) return false;
         foreach (var bill in (await bills.ListAsync(ct)).Where(b => ShopAlias.Same(b.OriginalMerchant, alias.Name))) bill.SeparateShop(alias.Name);
         aliases.Remove(alias);
+        if (!ShopAlias.Same(alias.Name, alias.Into) && !(await differences.ListAsync(ct)).Any(d => d.IsAbout(alias.Name, alias.Into))) differences.Add(new ShopDifference(alias.Name, alias.Into));
         await aliases.SaveAsync(ct);
         return true;
     }

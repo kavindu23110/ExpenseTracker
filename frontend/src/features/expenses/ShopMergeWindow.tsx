@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { money2 } from "@/lib/format";
 
 /** A window for merging shop names that mean the same shop, and separating them again. */
-export function ShopMergeWindow({ onClose, onMerged }: { onClose: () => void; onMerged: (names: string[], into: string) => void }) {
+export function ShopMergeWindow({ suggestions, onClose, onMerged }: { suggestions: string[][]; onClose: () => void; onMerged: (names: string[], into: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -23,8 +23,11 @@ export function ShopMergeWindow({ onClose, onMerged }: { onClose: () => void; on
     onClose();
   });
   const separate = useSaveAction((name: string) => api.separateShop(name));
-  const busy = merge.busy || separate.busy;
-  const error = merge.error || separate.error;
+  const accept = useSaveAction((group: string[]) => api.mergeShops(group, group[0]).then(() => onMerged(group, group[0])));
+  const reject = useSaveAction((group: string[]) => api.differentShops(group));
+  const actions = [merge, separate, accept, reject];
+  const busy = actions.some((a) => a.busy);
+  const error = actions.map((a) => a.error).find(Boolean);
   const term = search.trim().toLowerCase();
   const shown = shops?.filter((s) => [s.name, ...s.merged].some((n) => n.toLowerCase().includes(term)));
 
@@ -35,8 +38,22 @@ export function ShopMergeWindow({ onClose, onMerged }: { onClose: () => void; on
           <h2 id="shop-merge-title" className="text-xl font-extrabold">Merge shops</h2>
           <p className="text-[13px] text-muted">Choose two or more names for the same shop. Their bills move to the name you keep, and so do new bills under the other names. You can separate them again later.</p>
         </div>
+        {suggestions.length > 0 && (
+          <section aria-label="Suggestions" className="flex max-h-[30vh] flex-col gap-2 overflow-y-auto">
+            {suggestions.map((group) => (
+              <div key={group.join("|")} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-soft px-4 py-3">
+                <p className="min-w-0 flex-[1_1_180px] text-sm">Same shop? <strong>{group.join(", ")}</strong></p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={busy} onClick={() => accept.run(group)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold disabled:opacity-50">Merge into {group[0]}</button>
+                  {/* Names that differ only by capitals are always the same shop. */}
+                  {new Set(group.map((n) => n.toLowerCase())).size > 1 && <button type="button" aria-label={`${group.join(", ")} are different shops`} disabled={busy} onClick={() => reject.run(group)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold disabled:opacity-50">Different</button>}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
         <input type="search" aria-label="Search shops" placeholder="Search shops" value={search} onChange={(e) => setSearch(e.target.value)} className="min-h-11 rounded-[10px] border border-field bg-white px-3 text-sm" />
-        <div className="flex max-h-[45vh] flex-col overflow-y-auto">
+        <div className="flex max-h-[35vh] flex-col overflow-y-auto">
           {isError && <p role="alert" className="py-3 text-sm font-semibold text-warn">Your shops could not be loaded.</p>}
           {!shops && !isError && <p role="status" className="py-3 text-sm text-muted">Loading…</p>}
           {shown?.length === 0 && <p className="py-3 text-sm text-muted">No shops match.</p>}

@@ -64,6 +64,7 @@ public static class BillEndpoints
 
         api.MapGet("/shops", (ShopService s, CancellationToken ct) => s.ListAsync(ct));
         api.MapPost("/shops/merge", async (MergeShopsRequest r, ShopService s, CancellationToken ct) => { await s.MergeAsync(r, ct); return Results.NoContent(); });
+        api.MapPost("/shops/different", async (DifferentShopsRequest r, ShopService s, CancellationToken ct) => { await s.KeepApartAsync(r, ct); return Results.NoContent(); });
         api.MapPost("/shops/separate", async (SeparateShopRequest r, ShopService s, CancellationToken ct) =>
             await s.SeparateAsync(r.Name, ct) ? Results.NoContent() : Results.NotFound());
 

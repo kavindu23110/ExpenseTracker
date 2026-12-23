@@ -15,6 +15,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<LearnedMerchant> LearnedMerchants => Set<LearnedMerchant>();
     public DbSet<ItemMapping> ItemMappings => Set<ItemMapping>();
     public DbSet<ShopAlias> ShopAliases => Set<ShopAlias>();
+    public DbSet<ShopDifference> ShopDifferences => Set<ShopDifference>();
     public DbSet<Budget> Budgets => Set<Budget>();
     public DbSet<WhatsAppMessage> WhatsAppMessages => Set<WhatsAppMessage>();
     public DbSet<WhatsAppConfig> WhatsAppConfigs => Set<WhatsAppConfig>();
@@ -118,6 +119,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasIndex(x => x.Name).IsUnique();
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.Into).HasMaxLength(200);
+        });
+
+        b.Entity<ShopDifference>(e =>
+        {
+            e.HasIndex(x => new { x.KeyA, x.KeyB }).IsUnique();
+            e.Property(x => x.KeyA).HasMaxLength(200);
+            e.Property(x => x.KeyB).HasMaxLength(200);
         });
 
         b.Entity<SpendingCategory>(e =>

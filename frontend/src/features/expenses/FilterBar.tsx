@@ -39,11 +39,11 @@ export function FilterBar({ filters, onChange, data }: { filters: Filters; onCha
           {active.length > 0 && <span className="text-muted"> · {active.join(" · ")}</span>}
         </p>
         <div className="flex flex-wrap gap-2">
-          {data.shops.length > 0 && <button type="button" onClick={() => setMerging(true)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Merge shops</button>}
+          {data.shops.length > 0 && <button type="button" onClick={() => setMerging(true)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Merge shops{data.similarShops.length > 0 && <>{" "}<span className="ml-1 rounded-full bg-accent-soft px-1.5 text-xs font-bold text-accent-ink">{data.similarShops.length} suggested</span></>}</button>}
           {active.length > 0 && <button type="button" onClick={() => onChange(NO_FILTERS)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Clear filters</button>}
         </div>
       </div>
-      {merging && <ShopMergeWindow onClose={() => setMerging(false)} onMerged={(names, into) => { if (names.includes(filters.shop)) set({ shop: into }); }} />}
+      {merging && <ShopMergeWindow suggestions={data.similarShops} onClose={() => setMerging(false)} onMerged={(names, into) => { if (names.includes(filters.shop)) set({ shop: into }); }} />}
     </section>
   );
 }
