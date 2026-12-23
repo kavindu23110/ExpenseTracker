@@ -7,6 +7,7 @@ import { money, money2 } from "@/lib/format";
 import { householdApi } from "@/features/household/householdApi";
 import { ItemCategorySelect } from "./ItemCategorySelect";
 import { PaidBySelect } from "./PaidBySelect";
+import { ShopCombobox } from "./ShopCombobox";
 
 const EMPTY_LINE: { name: string; qty: string; unit: string; price: string; category: string | null } = { name: "", qty: "1", unit: "", price: "", category: null };
 
@@ -18,7 +19,8 @@ const localToday = () => {
 const lineTotal = (l: typeof EMPTY_LINE) => (parseFloat(l.qty) || 0) * (parseFloat(l.price) || 0);
 
 /** Files a bill typed in by hand; the total is always worked out from the lines. */
-export function ManualBillForm({ categories, onCancel, onSaved }: {
+export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
+  shops: string[];
   categories: string[];
   onCancel: () => void;
   onSaved: (id: number, message: string) => void;
@@ -59,7 +61,7 @@ export function ManualBillForm({ categories, onCancel, onSaved }: {
         <p className="text-[15px] text-muted">Add a line for each item. For a bill with no items, like electricity, use one line.</p>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <TextField id="m-shop" label="Shop" required value={merchant} onChange={(e) => setMerchant(e.target.value)} />
+        <ShopCombobox id="m-shop" value={merchant} shops={shops} onChange={setMerchant} />
         <TextField id="m-date" label="Date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
         <SelectField id="m-category" label="Category" value={category} onChange={setCategory} options={[...categories, ...added.filter((c) => !categories.includes(c))].map((c) => ({ value: c, label: c }))} />
         <PaidBySelect id="m-paid-by" value={paidBy} onChange={setPaidBy} defaultToMe />

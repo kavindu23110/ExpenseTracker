@@ -50,6 +50,28 @@ test("a duplicate bill is refused", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "already saved" })).toBeVisible();
 });
 
+test("an earlier shop can be searched for and picked", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Enter a bill by hand" }).click();
+  const shop = page.getByRole("combobox", { name: "Shop", exact: true }).and(page.locator("#m-shop"));
+  const options = page.getByRole("listbox", { name: "Your shops" }).getByRole("option");
+  await shop.click();
+  await expect(options).toHaveText(["Corner Shop", "Green Mart"]);
+  await shop.fill("green");
+  await expect(options).toHaveText(["Green Mart"]);
+  await options.first().click();
+  await expect(shop).toHaveValue("Green Mart");
+  await expect(options).toHaveCount(0);
+
+  await shop.fill("corn");
+  await shop.press("ArrowDown");
+  await shop.press("Enter");
+  await expect(shop).toHaveValue("Corner Shop");
+
+  await shop.fill("Brand New");
+  await expect(page.getByText("It will be saved as a new shop.")).toBeVisible();
+});
+
 test("a bill can be deleted", async ({ page }) => {
   await addManualBill(page, { shop: "Gone Store", category: "Groceries", lines: [{ name: "Milk", price: 90 }] });
   await openBill(page, "Gone Store");

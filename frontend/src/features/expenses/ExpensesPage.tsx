@@ -75,7 +75,7 @@ export function ExpensesPage() {
 
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-            <ScanPanel scan={scan} lang={lang} onLang={setLang} flash={flash} categories={data.allCategories} readerAvailable={data.readerAvailable} onPick={pickFile} onSaved={onSaved} />
+            <ScanPanel scan={scan} lang={lang} onLang={setLang} flash={flash} shops={data.shops} categories={data.allCategories} readerAvailable={data.readerAvailable} onPick={pickFile} onSaved={onSaved} />
             <RecentBills data={data} category={filters.category} onCategory={(category) => setFilters({ ...filters, category })} openId={openId} onToggle={(id) => setOpenId(id === openId ? null : id)} />
             <ItemTotals data={data} />
           </div>

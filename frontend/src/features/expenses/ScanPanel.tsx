@@ -8,11 +8,12 @@ import { ScanReview } from "./ScanReview";
 import type { useBillScan } from "./useBillScan";
 
 /** Shows the current stage of the scan flow. */
-export function ScanPanel({ scan, lang, onLang, flash, categories, readerAvailable, onPick, onSaved }: {
+export function ScanPanel({ scan, lang, onLang, flash, shops, categories, readerAvailable, onPick, onSaved }: {
   scan: ReturnType<typeof useBillScan>;
   lang: string;
   onLang: (lang: string) => void;
   flash: string;
+  shops: string[];
   categories: string[];
   readerAvailable: boolean;
   onPick: (file: File) => void;
@@ -21,7 +22,7 @@ export function ScanPanel({ scan, lang, onLang, flash, categories, readerAvailab
   const draft: BillDraft | null = scan.draft;
   const [manual, setManual] = useState(false);
   if (manual && scan.stage === "idle") {
-    return <Card label="Enter a bill by hand"><ManualBillForm categories={categories} onCancel={() => setManual(false)} onSaved={(id, message) => { setManual(false); onSaved(id, message); }} /></Card>;
+    return <Card label="Enter a bill by hand"><ManualBillForm shops={shops} categories={categories} onCancel={() => setManual(false)} onSaved={(id, message) => { setManual(false); onSaved(id, message); }} /></Card>;
   }
   return (
     <Card label="Scan a bill" className="gap-5">
