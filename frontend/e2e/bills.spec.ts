@@ -72,6 +72,37 @@ test("an earlier shop can be searched for and picked", async ({ page }) => {
   await expect(page.getByText("It will be saved as a new shop.")).toBeVisible();
 });
 
+test("shops can be merged, catch later bills, and be separated again", async ({ page }) => {
+  await addManualBill(page, { shop: "Tea House", category: "Dining", lines: [{ name: "Bun", price: 60 }] });
+  await addManualBill(page, { shop: "Tea House Kandy", category: "Groceries", lines: [{ name: "Tea", price: 75 }] });
+  const filter = page.locator("#flt-shop");
+  await filter.selectOption("Tea House Kandy");
+  const dialog = page.getByRole("dialog", { name: "Merge shops" });
+  await page.getByRole("button", { name: "Merge shops" }).click();
+  await expect(dialog.getByRole("button", { name: "Merge shops" })).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: /^Tea House Kandy/ }).check();
+  await dialog.getByRole("checkbox", { name: /^Tea House 1 bill/ }).check();
+  await dialog.getByLabel("Name to keep").selectOption("Tea House");
+  await dialog.getByRole("button", { name: "Merge 2 shops" }).click();
+  await expect(dialog).toHaveCount(0);
+  // The shop filter follows the merge.
+  await expect(filter).toHaveValue("Tea House");
+  await expect(filter.locator("option", { hasText: "Tea House Kandy" })).toHaveCount(0);
+  await expect(page.getByText("Showing 2 of")).toBeVisible();
+
+  // A new bill under the merged name goes to the kept shop.
+  await addManualBill(page, { shop: "tea house kandy", category: "Groceries", lines: [{ name: "Jam", price: 333 }] });
+  await filter.selectOption("Tea House");
+  await expect(page.getByText("Showing 3 of")).toBeVisible();
+
+  await page.getByRole("button", { name: "Merge shops" }).click();
+  await dialog.getByRole("button", { name: "Separate Tea House Kandy" }).click();
+  await expect(dialog.getByRole("checkbox", { name: /^Tea House Kandy/ })).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("Showing 1 of")).toBeVisible();
+  await expect(filter.locator("option", { hasText: "Tea House Kandy" })).toHaveCount(1);
+});
+
 test("a bill can be deleted", async ({ page }) => {
   await addManualBill(page, { shop: "Gone Store", category: "Groceries", lines: [{ name: "Milk", price: 90 }] });
   await openBill(page, "Gone Store");

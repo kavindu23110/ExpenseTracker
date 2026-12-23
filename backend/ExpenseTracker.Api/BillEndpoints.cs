@@ -62,6 +62,11 @@ public static class BillEndpoints
             return Results.NoContent();
         });
 
+        api.MapGet("/shops", (ShopService s, CancellationToken ct) => s.ListAsync(ct));
+        api.MapPost("/shops/merge", async (MergeShopsRequest r, ShopService s, CancellationToken ct) => { await s.MergeAsync(r, ct); return Results.NoContent(); });
+        api.MapPost("/shops/separate", async (SeparateShopRequest r, ShopService s, CancellationToken ct) =>
+            await s.SeparateAsync(r.Name, ct) ? Results.NoContent() : Results.NotFound());
+
         api.MapPost("/scan", async (HttpRequest http, IBillScanService s, CancellationToken ct) =>
         {
             var form = await http.ReadFormAsync(ct);

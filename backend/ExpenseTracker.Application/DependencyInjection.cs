@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<IBillScanService, BillScanService>();
         services.AddScoped<IBillFilingService, BillFilingService>();
         services.AddScoped<CategoryService>();
+        services.AddScoped<ShopService>();
         services.AddScoped<PlanningService>();
         services.AddScoped<PriceHistoryService>();
         services.AddScoped<StatisticsService>();

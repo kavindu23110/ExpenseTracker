@@ -15,7 +15,7 @@ public sealed record BillFilter(string? Query, BillPeriod Period, string? Shop, 
 
     private static bool MatchesQuery(Bill b, string q)
     {
-        var parts = new[] { b.Merchant, b.MerchantSi, b.BillNo, b.Category }.Concat(b.Items.SelectMany(i => new[] { i.Name, i.NameSi }));
+        var parts = new[] { b.Merchant, b.OriginalMerchant, b.MerchantSi, b.BillNo, b.Category }.Concat(b.Items.SelectMany(i => new[] { i.Name, i.NameSi }));
         return parts.Any(p => p is not null && p.Contains(q, StringComparison.OrdinalIgnoreCase));
     }
 }

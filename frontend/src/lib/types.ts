@@ -131,6 +131,14 @@ export interface Dashboard {
   readerAvailable: boolean;
 }
 
+/** A shop with the names merged into it. */
+export interface Shop {
+  name: string;
+  billCount: number;
+  total: number;
+  merged: string[];
+}
+
 /** The dashboard filters. */
 export interface Filters {
   q: string;

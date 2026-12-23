@@ -18,7 +18,7 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .UseCollation("Latin1_General_100_CI_AS_SC")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -72,6 +72,10 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("MerchantSi")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OriginalMerchant")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -184,6 +188,32 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ItemMappings");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Bills.ShopAlias", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Into")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ShopAliases");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Domain.Categorisation.LearnedMerchant", b =>

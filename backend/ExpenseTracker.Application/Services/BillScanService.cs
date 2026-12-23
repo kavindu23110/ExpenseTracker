@@ -14,6 +14,7 @@ public sealed class BillScanService(
     IPriceWatchRepository priceWatch,
     CategoryService categories,
     IStore<ItemCategoryRule> rules,
+    IStore<ShopAlias> shopAliases,
     IOptions<BillOptions> options) : IBillScanService
 {
     /// <inheritdoc />
@@ -38,7 +39,8 @@ public sealed class BillScanService(
     private async Task<BillDraftDto> ToDraftAsync(BillReading reading, string fileName, CancellationToken ct)
     {
         var c = reading.Content;
-        var guess = BillCategoriser.Suggest(c, await bills.FindLearnedCategoryAsync(c.Merchant, ct));
+        var shop = ShopAlias.Resolve(await shopAliases.ListAsync(ct), c.Merchant);
+        var guess = BillCategoriser.Suggest(c, await bills.FindLearnedCategoryAsync(shop, ct) ?? await bills.FindLearnedCategoryAsync(c.Merchant, ct));
         var amount = reading.PrintedTotal ?? c.Total;
         return new BillDraftDto(
             c.Lang, c.Merchant, c.MerchantSi, c.Address, c.AddressSi, c.BillNo, c.Date?.ToString("yyyy-MM-dd"), c.Time?.ToString("HH:mm"),

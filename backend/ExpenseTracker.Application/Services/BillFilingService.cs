@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace ExpenseTracker.Application.Services;
 
 /// <inheritdoc />
-public sealed class BillFilingService(IBillRepository bills, PantryService pantry, CategoryService categories, IStore<ItemCategoryRule> rules, IStore<AppUser> members, IOptions<BillOptions> options) : IBillFilingService
+public sealed class BillFilingService(IBillRepository bills, PantryService pantry, CategoryService categories, IStore<ItemCategoryRule> rules, IStore<AppUser> members, IStore<ShopAlias> shopAliases, IOptions<BillOptions> options) : IBillFilingService
 {
     /// <inheritdoc />
     public async Task<int> SaveAsync(SaveBillRequest r, UploadedFile? file, CancellationToken ct)
@@ -22,6 +22,7 @@ public sealed class BillFilingService(IBillRepository bills, PantryService pantr
             r.Lang, r.Merchant, r.MerchantSi, r.Address, r.AddressSi, r.BillNo, ParseDate(r.Date), ParseTime(r.Time), r.Payment, r.PaymentSi, r.Paid,
             r.Items.Select(i => i.ToDomain()).ToList(), r.Charges.Select(c => c.ToDomain()).ToList());
         var bill = Bill.Create(content, r.Merchant, content.Date, r.Amount, r.Category, scanned: !r.Manual, file?.FileName ?? r.FileName, stored);
+        bill.MergeShop(ShopAlias.Resolve(await shopAliases.ListAsync(ct), bill.Merchant));
         bill.SetPaidBy(await MemberNameAsync(r.PaidBy, ct));
         if ((await bills.GetAllAsync(ct)).Any(bill.IsDuplicateOf)) throw new DomainException($"This bill is already saved: {bill.Merchant}, {bill.Date:yyyy-MM-dd}.");
         await bills.AddAsync(bill, r.Category != r.SuggestedCategory ? r.Category : null, ct);
@@ -38,9 +39,15 @@ public sealed class BillFilingService(IBillRepository bills, PantryService pantr
         var paidBy = await MemberNameAsync(r.PaidBy, ct);
         var preview = await bills.FindAsync(id, ct);
         if (preview is null) return false;
-        preview.Edit(r.Merchant, date, r.Amount, r.Items.Select(i => i.ToDomain()).ToList());
+        var known = await shopAliases.ListAsync(ct);
+        void Change(Bill b)
+        {
+            b.Edit(r.Merchant, date, r.Amount, r.Items.Select(i => i.ToDomain()).ToList());
+            b.MergeShop(ShopAlias.Resolve(known, b.Merchant));
+        }
+        Change(preview);
         if ((await bills.GetAllAsync(ct)).Any(b => b.Id != id && b.IsDuplicateOf(preview))) throw new DomainException($"This would match a bill already saved: {preview.Merchant}, {preview.Date:yyyy-MM-dd}.");
-        var updated = await bills.UpdateAsync(id, b => { b.Edit(r.Merchant, date, r.Amount, r.Items.Select(i => i.ToDomain()).ToList()); b.SetPaidBy(paidBy); }, ct);
+        var updated = await bills.UpdateAsync(id, b => { Change(b); b.SetPaidBy(paidBy); }, ct);
         if (updated) await RememberAsync(r.Items, preview.Category, ct);
         return updated;
     }

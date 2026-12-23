@@ -1,4 +1,4 @@
-import type { BillDetail, BillDraft, Dashboard, Filters } from "./types";
+import type { BillDetail, BillDraft, Dashboard, Filters, Shop } from "./types";
 
 /** An API failure with a message safe to show. */
 export class ApiError extends Error {
@@ -29,6 +29,11 @@ export const api = {
   },
   decideItems: (keys: string[], same: boolean) =>
     request<void>("/api/item-mappings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys, same }) }),
+  shops: () => request<Shop[]>("/api/shops"),
+  mergeShops: (names: string[], into: string) =>
+    request<void>("/api/shops/merge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ names, into }) }),
+  separateShop: (name: string) =>
+    request<void>("/api/shops/separate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }),
   editBill: (id: number, bill: unknown) =>
     request<void>(`/api/bills/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bill) }),
   changeBillCategory: (id: number, category: string) =>

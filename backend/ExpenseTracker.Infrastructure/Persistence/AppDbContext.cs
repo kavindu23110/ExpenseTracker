@@ -14,6 +14,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BillFile> BillFiles => Set<BillFile>();
     public DbSet<LearnedMerchant> LearnedMerchants => Set<LearnedMerchant>();
     public DbSet<ItemMapping> ItemMappings => Set<ItemMapping>();
+    public DbSet<ShopAlias> ShopAliases => Set<ShopAlias>();
     public DbSet<Budget> Budgets => Set<Budget>();
     public DbSet<WhatsAppMessage> WhatsAppMessages => Set<WhatsAppMessage>();
     public DbSet<WhatsAppConfig> WhatsAppConfigs => Set<WhatsAppConfig>();
@@ -58,6 +59,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Lang).HasMaxLength(2);
             e.Property(x => x.Merchant).HasMaxLength(200);
             e.Property(x => x.MerchantSi).HasMaxLength(200);
+            e.Property(x => x.OriginalMerchant).HasMaxLength(200);
             e.Property(x => x.Address).HasMaxLength(400);
             e.Property(x => x.AddressSi).HasMaxLength(400);
             e.Property(x => x.BillNo).HasMaxLength(100);
@@ -109,6 +111,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasIndex(x => new { x.KeyA, x.KeyB }).IsUnique();
             e.Property(x => x.KeyA).HasMaxLength(200);
             e.Property(x => x.KeyB).HasMaxLength(200);
+        });
+
+        b.Entity<ShopAlias>(e =>
+        {
+            e.HasIndex(x => x.Name).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Into).HasMaxLength(200);
         });
 
         b.Entity<SpendingCategory>(e =>

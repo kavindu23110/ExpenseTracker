@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { NO_FILTERS, type Dashboard, type Filters } from "@/lib/types";
+import { ShopMergeWindow } from "./ShopMergeWindow";
 
 /** Describes the active filters for the status line. */
 function describe(f: Filters, data: Dashboard) {
@@ -19,6 +20,7 @@ export function FilterBar({ filters, onChange, data }: { filters: Filters; onCha
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
   const active = describe(filters, data);
   const [more, setMore] = useState(false);
+  const [merging, setMerging] = useState(false);
   return (
     <section aria-label="Filters" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 sm:px-5">
       <div className="flex flex-wrap items-end gap-3">
@@ -36,8 +38,12 @@ export function FilterBar({ filters, onChange, data }: { filters: Filters; onCha
           Showing <strong>{data.bills.length}</strong> of {data.allCount} bills
           {active.length > 0 && <span className="text-muted"> · {active.join(" · ")}</span>}
         </p>
-        {active.length > 0 && <button type="button" onClick={() => onChange(NO_FILTERS)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Clear filters</button>}
+        <div className="flex flex-wrap gap-2">
+          {data.shops.length > 0 && <button type="button" onClick={() => setMerging(true)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Merge shops</button>}
+          {active.length > 0 && <button type="button" onClick={() => onChange(NO_FILTERS)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Clear filters</button>}
+        </div>
       </div>
+      {merging && <ShopMergeWindow onClose={() => setMerging(false)} onMerged={(names, into) => { if (names.includes(filters.shop)) set({ shop: into }); }} />}
     </section>
   );
 }

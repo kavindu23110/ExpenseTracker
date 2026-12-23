@@ -39,6 +39,9 @@ public sealed class CustomChart
 
     public string CreatedBy { get; private set; }
 
+    /// <summary>Follows its shop when that is merged into another.</summary>
+    public void FollowShop(string into) => Shop = into;
+
     /// <summary>Changes the design, checking every choice.</summary>
     public void Change(string title, string measure, string groupBy, string period, string chartType, string? category, string? shop, int top)
     {

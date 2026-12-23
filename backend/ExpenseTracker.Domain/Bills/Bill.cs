@@ -17,6 +17,10 @@ public sealed class Bill
     public string Lang { get; private set; }
     public string Merchant { get; private set; }
     public string? MerchantSi { get; private set; }
+
+    /// <summary>The shop name before it was merged into another shop; null when it was not.</summary>
+    public string? OriginalMerchant { get; private set; }
+
     public string? Address { get; private set; }
     public string? AddressSi { get; private set; }
     public string? BillNo { get; private set; }
@@ -41,13 +45,30 @@ public sealed class Bill
         if (date is null) throw new DomainException("Enter the bill date.");
         if (amount < 0) throw new DomainException("The total cannot be negative.");
         if (items.Count == 0) throw new DomainException("A bill needs at least one line item.");
-        if (merchant.Trim() != Merchant) MerchantSi = null;
+        if (merchant.Trim() != Merchant) MerchantSi = OriginalMerchant = null;
         Merchant = merchant.Trim();
         Date = date.Value;
         Amount = Money.Round(amount);
         _items.Clear();
         _items.AddRange(items);
         FollowBill();
+    }
+
+    /// <summary>Files the bill under the shop its own was merged into, remembering its first name.</summary>
+    public void MergeShop(string into)
+    {
+        if (Merchant == into) return;
+        OriginalMerchant ??= Merchant;
+        Merchant = into;
+        if (OriginalMerchant == into) OriginalMerchant = null;
+    }
+
+    /// <summary>Gives a merged bill its own shop back, under the name that was merged.</summary>
+    public void SeparateShop(string name)
+    {
+        if (OriginalMerchant is null) return;
+        Merchant = name;
+        OriginalMerchant = null;
     }
 
     /// <summary>Moves the bill to another category.</summary>
