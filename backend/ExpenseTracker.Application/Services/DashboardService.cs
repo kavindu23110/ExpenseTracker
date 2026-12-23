@@ -28,7 +28,7 @@ public sealed class DashboardService(
         var allCategories = await categories.AllAsync(ct);
 
         var periods = BillPeriod.ForToday(today.Today);
-        var period = periods.FirstOrDefault(p => p.Key == q.Period) ?? periods[0];
+        var period = q.Period == BillPeriod.CustomKey ? BillPeriod.Custom(q.From, q.To) : periods.FirstOrDefault(p => p.Key == q.Period) ?? periods[0];
         bool? scanned = q.Source switch { "scanned" => true, "manual" => false, _ => null };
         var filter = new BillFilter(q.Q, period, q.Shop, q.Lang, scanned);
 

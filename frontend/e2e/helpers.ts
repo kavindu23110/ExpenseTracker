@@ -10,7 +10,7 @@ export async function openTab(page: Page, name: string) {
 export type Line = { name: string; qty?: number; price: number; category?: string };
 
 /** Files a bill through the "Enter a bill by hand" form. */
-export async function addManualBill(page: Page, bill: { shop: string; category: string; lines: Line[]; newCategory?: string }) {
+export async function addManualBill(page: Page, bill: { shop: string; category: string; lines: Line[]; newCategory?: string; date?: string }) {
   await page.goto("/");
   await page.getByRole("button", { name: "Enter a bill by hand" }).click();
   if (bill.newCategory) {
@@ -20,6 +20,7 @@ export async function addManualBill(page: Page, bill: { shop: string; category: 
     await expect(page.locator("#m-category")).toHaveValue(bill.newCategory);
   }
   await page.locator("#m-shop").fill(bill.shop);
+  if (bill.date) await page.locator("#m-date").fill(bill.date);
   await page.locator("#m-category").selectOption(bill.category);
   for (const [i, line] of bill.lines.entries()) {
     if (i > 0) await page.getByRole("button", { name: "Add another item" }).click();

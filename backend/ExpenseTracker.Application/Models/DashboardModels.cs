@@ -1,7 +1,7 @@
 namespace ExpenseTracker.Application.Models;
 
-/// <summary>The filters a dashboard request can carry.</summary>
-public sealed record DashboardQuery(string? Q, string? Period, string? Shop, string? Lang, string? Source, string? Category);
+/// <summary>The filters a dashboard request can carry; From and To only apply to the custom period.</summary>
+public sealed record DashboardQuery(string? Q, string? Period, string? Shop, string? Lang, string? Source, string? Category, DateOnly? From = null, DateOnly? To = null);
 
 /// <summary>An option in a filter list.</summary>
 public sealed record OptionDto(string Value, string Label);

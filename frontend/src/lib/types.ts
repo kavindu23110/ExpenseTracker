@@ -145,10 +145,13 @@ export interface Shop {
 export interface Filters {
   q: string;
   period: string;
+  /** The custom period's first and last day; blank for no limit. */
+  from: string;
+  to: string;
   shop: string;
   lang: string;
   source: string;
   category: string;
 }
 
-export const NO_FILTERS: Filters = { q: "", period: "all", shop: "", lang: "", source: "", category: "" };
+export const NO_FILTERS: Filters = { q: "", period: "all", from: "", to: "", shop: "", lang: "", source: "", category: "" };

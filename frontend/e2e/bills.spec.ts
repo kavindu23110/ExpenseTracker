@@ -120,6 +120,25 @@ test("similar shop names are suggested for merging", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Merge shops", exact: true })).toBeVisible();
 });
 
+test("bills can be filtered by a custom date range", async ({ page }) => {
+  for (const [day, price] of [["10", 41], ["20", 42]] as const) {
+    await addManualBill(page, { shop: "Old Diary", date: `2025-03-${day}`, category: "Dining", lines: [{ name: "Pie", price }] });
+  }
+  await page.locator("#flt-period").selectOption("Custom dates");
+  await expect(page.locator("#flt-from")).toHaveValue(/-01$/);
+  await page.locator("#flt-from").fill("2025-03-10");
+  await page.locator("#flt-to").fill("2025-03-20");
+  await expect(page.getByText("Showing 2 of")).toContainText("10 Mar 2025 – 20 Mar 2025");
+  await page.locator("#flt-to").fill("2025-03-19");
+  await expect(page.getByText("Showing 1 of")).toBeVisible();
+  await page.locator("#flt-from").fill("");
+  await expect(page.getByText("Until 19 Mar 2025").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator("#flt-from")).toHaveCount(0);
+  await expect(page.locator("#flt-period")).toHaveValue("all");
+});
+
 test("a bill can be deleted", async ({ page }) => {
   await addManualBill(page, { shop: "Gone Store", category: "Groceries", lines: [{ name: "Milk", price: 90 }] });
   await openBill(page, "Gone Store");

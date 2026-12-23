@@ -116,4 +116,27 @@ public class BillRulesTests
 
         Assert.Equal([(BillCategory.Groceries, 310m), (BillCategory.Shopping, 200m), (BillCategory.Health, 50m)], split);
     }
+
+    [Fact]
+    public void Custom_period_includes_both_days_in_either_order()
+    {
+        var (first, last) = (new DateOnly(2026, 11, 3), new DateOnly(2026, 12, 5));
+
+        foreach (var period in new[] { BillPeriod.Custom(first, last), BillPeriod.Custom(last, first) })
+        {
+            Assert.Equal("3 Nov 2026 – 5 Dec 2026", period.Label);
+            Assert.True(period.Contains(first) && period.Contains(last));
+            Assert.False(period.Contains(first.AddDays(-1)) || period.Contains(last.AddDays(1)));
+        }
+    }
+
+    [Fact]
+    public void Custom_period_without_a_day_has_no_limit_on_that_side()
+    {
+        var day = new DateOnly(2026, 11, 3);
+
+        Assert.True(BillPeriod.Custom(day, null) is { Label: "From 3 Nov 2026" } from && from.Contains(DateOnly.MaxValue) && !from.Contains(day.AddDays(-1)));
+        Assert.True(BillPeriod.Custom(null, day) is { Label: "Until 3 Nov 2026" } until && until.Contains(DateOnly.MinValue) && !until.Contains(day.AddDays(1)));
+        Assert.Equal("All time", BillPeriod.Custom(null, null).Label);
+    }
 }
