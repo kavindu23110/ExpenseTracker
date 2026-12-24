@@ -3,6 +3,8 @@ using ExpenseTracker.Application.Ports;
 using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Bills;
 using ExpenseTracker.Domain.Household;
+using ExpenseTracker.Domain.Organizations;
+using ExpenseTracker.Domain.Records;
 using Microsoft.Extensions.Options;
 
 namespace ExpenseTracker.Application.Services;
@@ -15,7 +17,12 @@ public sealed class PlanningService(
     IStore<SavingsGoal> goals,
     IStore<RecurringBill> recurring,
     IStore<ShopAlias> shopAliases,
+    IStore<Subscription> tracked,
     CategoryService categories,
+    OrganizationRecords records,
+    CurrentOrganization organization,
+    CurrentMember member,
+    ApprovalNotices notices,
     ITodayProvider today,
     IOptions<BillOptions> options)
 {
@@ -43,7 +50,7 @@ public sealed class PlanningService(
         var known = await shopAliases.ListAsync(ct);
         return new PlanningDto(now.ToString("yyyy-MM"), all, rows, goalRows, billRows,
             billRows.Count(b => b.Status is RecurringBill.Overdue or RecurringBill.DueSoon), await categories.CustomAsync(ct),
-            SubscriptionFinder.Find(history, billRows.SelectMany(b => logged[b.Id].Select(p => p.Merchant).Append(ShopAlias.Resolve(known, b.Name))), now)
+            SubscriptionFinder.Find(history, billRows.SelectMany(b => logged[b.Id].Select(p => p.Merchant).Append(ShopAlias.Resolve(known, b.Name))).Concat((await tracked.ListAsync(ct)).Select(s => s.Supplier)), now)
                 .Select(s => new SubscriptionDto(s.Merchant, s.Amount, s.DayOfMonth, s.Category, s.Months)).ToList());
     }
 
@@ -94,7 +101,9 @@ public sealed class PlanningService(
     public async Task AddRecurringAsync(AddRecurringBillRequest r, CancellationToken ct)
     {
         await categories.RequireAsync(r.Category, ct);
-        recurring.Add(new RecurringBill(r.Name, r.Amount, r.DayOfMonth, r.Category));
+        var bill = new RecurringBill(r.Name, r.Amount, r.DayOfMonth, r.Category);
+        bill.AddUnpaid(r.AddsUnpaid && await PaysLaterAsync(ct));
+        recurring.Add(bill);
         await recurring.SaveAsync(ct);
     }
 
@@ -106,12 +115,19 @@ public sealed class PlanningService(
         var from = ParseMonth(r.From) ?? throw new DomainException("Choose the first month to change.");
         var until = ParseMonth(r.Until);
         bill.Rename(r.Name);
+        if (await PaysLaterAsync(ct)) bill.AddUnpaid(r.AddsUnpaid);
         bill.Change(new RecurringTerms(r.Amount, r.DayOfMonth, r.Category), from, until);
         if (r.UpdateLoggedAmount || r.UpdateLoggedCategory)
         {
-            foreach (var payment in (await billStore.ListAsync(ct)).Where(b => b.RecurringBillId == id && b.IsPlainPayment && b.Date >= from && (until is null || b.Date < until.Value.AddMonths(1))))
+            foreach (var payment in (await billStore.ListAsync(ct)).Where(b => b.RecurringBillId == id && b.IsPlainPayment && b.DeletedOn is null && b.Date >= from && (until is null || b.Date < until.Value.AddMonths(1))))
             {
-                if (r.UpdateLoggedAmount) payment.CorrectAmount(r.Amount);
+                if (r.UpdateLoggedAmount && payment.Amount != r.Amount)
+                {
+                    if (payment.Payments.Any(p => p.CashBoxId is not null)) throw new DomainException($"The payment on {payment.Date:yyyy-MM-dd} came from petty cash. Change that bill by itself.");
+                    var before = payment.Amount;
+                    payment.CorrectAmount(r.Amount);
+                    if (records.Available) payment.RecheckLimit((await records.SettingsAsync(ct)).ApprovalLimit, member.IsOwner, before);
+                }
                 if (r.UpdateLoggedCategory) payment.ChangeCategory(r.Category);
             }
         }
@@ -132,6 +148,22 @@ public sealed class PlanningService(
     public async Task<bool> PayAsync(int id, decimal? amount, CancellationToken ct)
     {
         if (await recurring.FindAsync(id, ct) is not { } bill) return false;
+        await LogAsync(bill, amount, ct);
+        return true;
+    }
+
+    /// <summary>Adds this month's unpaid bill of every recurring bill that is due soon and set to do so.</summary>
+    public async Task AddUnpaidDueAsync(CancellationToken ct)
+    {
+        if (!await PaysLaterAsync(ct)) return;
+        var now = today.Today;
+        foreach (var bill in (await recurring.ListAsync(ct)).Where(b => b.AddsUnpaid && b.Status(now, options.Value.ReminderDays) is RecurringBill.DueSoon or RecurringBill.Overdue).ToList()) await LogAsync(bill, null, ct);
+    }
+
+    private Task<bool> PaysLaterAsync(CancellationToken ct) => records.HasAsync(OrganizationPart.SupplierBills, ct);
+
+    private async Task LogAsync(RecurringBill bill, decimal? amount, CancellationToken ct)
+    {
         var now = today.Today;
         var terms = bill.TermsOn(now);
         var paid = amount ?? terms.Amount;
@@ -140,9 +172,11 @@ public sealed class PlanningService(
         var expense = Bill.Create(content, bill.Name, now, paid, terms.Category, scanned: false, null);
         expense.MergeShop(ShopAlias.Resolve(await shopAliases.ListAsync(ct), expense.Merchant));
         expense.LinkRecurring(bill.Id);
+        if (bill.AddsUnpaid && await PaysLaterAsync(ct)) expense.SetExtras(new BillExtras(bill.DueDate(now) < now ? now : bill.DueDate(now)));
+        if (records.Available) expense.CheckLimit((await records.SettingsAsync(ct)).ApprovalLimit, member.IsOwner);
         billStore.Add(expense);
         await recurring.SaveAsync(ct);
-        return true;
+        if (expense.Status == BillStatus.Waiting) notices.Waiting(organization.Info, expense.Id);
     }
 
     private static RecurringBillDto ToDto(RecurringBill b, IEnumerable<Bill> payments, DateOnly now, int reminderDays)
@@ -150,7 +184,7 @@ public sealed class PlanningService(
         var terms = b.TermsOn(now);
         return new(b.Id, b.Name, terms.Amount, terms.DayOfMonth, terms.Category, b.DueDate(now).ToString("yyyy-MM-dd"), b.Status(now, reminderDays),
             b.UpcomingChanges(now).Select(u => new RecurringTermsDto(u.Month.ToString("yyyy-MM"), u.Terms.Amount, u.Terms.DayOfMonth, u.Terms.Category)).ToList(),
-            payments.Where(p => p.IsPlainPayment).OrderBy(p => p.Date).Select(p => new LoggedPaymentDto(p.Date.ToString("yyyy-MM-dd"), p.Amount, p.Category)).ToList());
+            payments.Where(p => p.IsPlainPayment).OrderBy(p => p.Date).Select(p => new LoggedPaymentDto(p.Date.ToString("yyyy-MM-dd"), p.Amount, p.Category)).ToList(), b.AddsUnpaid);
     }
 
     private static DateOnly? ParseMonth(string? value)

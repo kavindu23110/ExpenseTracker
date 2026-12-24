@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { money, monthYear, shortDate } from "@/lib/format";
 import { CategoryIcon } from "@/components/ui/CategoryIcon";
+import { useOrganization } from "@/features/organization/useOrganization";
 import { householdApi } from "./householdApi";
 import { RecurringBillEditForm } from "./RecurringBillEditForm";
 import type { BudgetRow, Goal, Planning, RecurringBill } from "./types";
@@ -77,7 +78,7 @@ function AddGoal() {
   const save = useSaveAction(() => householdApi.addGoal(form.name, Number(form.target), form.due), () => setForm({ name: "", target: "", due: "" }));
   return (
     <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); save.run(undefined); }}>
-      <label className={LABEL}>Saving for<input required value={form.name} placeholder="School fees" onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} /></label>
+      <label className={LABEL}>Saving for<input required data-capitalise value={form.name} placeholder="School fees" onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} /></label>
       <label className={LABEL}>Target<input required type="number" min="1" step="any" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} className={`${INPUT} w-32`} /></label>
       <label className={LABEL}>Needed by<input required type="date" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} className={INPUT} /></label>
       <button type="submit" disabled={save.busy} className={PRIMARY}>Add goal</button>
@@ -96,7 +97,7 @@ function BillLine({ bill, month, categories }: { bill: RecurringBill; month: str
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft py-3 last:border-0">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="flex flex-wrap items-center gap-2"><strong>{bill.name}</strong><Badge tone={status.tone}>{status.text}</Badge></span>
+        <span className="flex flex-wrap items-center gap-2"><strong>{bill.name}</strong><Badge tone={status.tone}>{bill.addsUnpaid && bill.status === "paid" ? "Bill added" : status.text}</Badge></span>
         <span className="text-[13px] text-muted">Due {shortDate(bill.dueDate)} · {bill.category}</span>
         {bill.upcoming.map((u) => <span key={u.month} className="text-[13px] text-muted">From {monthYear(`${u.month}-01`)}: {money(u.amount)}, due day {u.dayOfMonth}, {u.category}</span>)}
       </div>
@@ -104,7 +105,7 @@ function BillLine({ bill, month, categories }: { bill: RecurringBill; month: str
         {bill.status === "paid" || !canEdit ? <span className="font-figures text-sm">{money(bill.amount)} usual</span> : (
           <>
             <input required type="number" min="0.01" step="any" aria-label={`Amount paid for ${bill.name}`} value={amount} onChange={(e) => setAmount(e.target.value)} className={`${INPUT} w-28`} />
-            <button type="submit" disabled={pay.busy} className={PRIMARY}>Mark paid</button>
+            <button type="submit" disabled={pay.busy} className={PRIMARY}>{bill.addsUnpaid ? "Add bill to pay" : "Mark paid"}</button>
           </>
         )}
         {canEdit && <>
@@ -119,15 +120,17 @@ function BillLine({ bill, month, categories }: { bill: RecurringBill; month: str
 }
 
 function AddBill({ categories }: { categories: string[] }) {
-  const empty = { name: "", amount: "", day: "", category: "Utilities" };
+  const empty = { name: "", amount: "", day: "", category: "Utilities", addsUnpaid: false };
+  const { has } = useOrganization();
   const [form, setForm] = useState(empty);
-  const save = useSaveAction(() => householdApi.addRecurring(form.name, Number(form.amount), Number(form.day), form.category), () => setForm(empty));
+  const save = useSaveAction(() => householdApi.addRecurring(form.name, Number(form.amount), Number(form.day), form.category, form.addsUnpaid), () => setForm(empty));
   return (
     <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); save.run(undefined); }}>
-      <label className={LABEL}>Bill<input required value={form.name} placeholder="Electricity" onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} /></label>
+      <label className={LABEL}>Bill<input required data-capitalise value={form.name} placeholder="Electricity" onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} /></label>
       <label className={LABEL}>Usual amount<input required type="number" min="0.01" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={`${INPUT} w-28`} /></label>
       <label className={LABEL}>Due day<input required type="number" min="1" max="31" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} className={`${INPUT} w-20`} /></label>
       <label className={LABEL}>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={INPUT}>{categories.map((c) => <option key={c}>{c}</option>)}</select></label>
+      {has("supplierBills") && <label className="flex min-h-11 w-full items-center gap-3 text-sm"><input type="checkbox" className="size-5 flex-none" checked={form.addsUnpaid} onChange={(e) => setForm({ ...form, addsUnpaid: e.target.checked })} />Add it each month as a bill to pay</label>}
       <button type="submit" disabled={save.busy} className={PRIMARY}>Add bill</button>
       {save.error && <p role="alert" className="w-full text-sm font-semibold text-warn">{save.error}</p>}
     </form>
@@ -224,7 +227,7 @@ function Categories({ custom }: { custom: string[] }) {
         </ul>
       )}
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); remove.reset(); add.run(undefined); }}>
-        <label className={LABEL}>New category<input required maxLength={50} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={INPUT} /></label>
+        <label className={LABEL}>New category<input required data-capitalise maxLength={50} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={INPUT} /></label>
         <button type="submit" disabled={add.busy} className={PRIMARY}>Add category</button>
       </form>
       {(add.error || remove.error) && <p role="alert" className="text-sm font-semibold text-warn">{add.error || remove.error}</p>}

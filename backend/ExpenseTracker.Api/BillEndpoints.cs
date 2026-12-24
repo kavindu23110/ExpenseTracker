@@ -17,8 +17,15 @@ public static class BillEndpoints
         var api = app.MapGroup("/api").RequireAuthorization();
 
         api.MapHouseholdEndpoints();
+        api.MapOrganizationEndpoints();
+        api.MapPettyCashEndpoints();
+        api.MapRecordEndpoints();
+        api.MapClosingEndpoints();
 
         var bills = api.MapArea(AppArea.Expenses);
+        var exports = api.MapArea(AppArea.Expenses).Needs(Feature.ExportBills);
+        var scans = api.MapArea(AppArea.Expenses).Needs(Feature.ScanBills);
+        var removals = api.MapArea(AppArea.Expenses).Needs(Feature.DeleteBills);
         bills.MapGet("/dashboard", ([AsParameters] DashboardQuery q, IDashboardService s, CancellationToken ct) => s.GetAsync(q, ct));
 
         bills.MapGet("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
@@ -41,18 +48,16 @@ public static class BillEndpoints
             return Results.Created($"/api/bills/{id}", new { id });
         });
 
-        bills.MapGet("/bills/export", async (DateOnly? from, DateOnly? to, IBillFilingService s, CancellationToken ct) =>
+        exports.MapGet("/bills/export", async (DateOnly? from, DateOnly? to, IBillFilingService s, CancellationToken ct) =>
         {
             var csv = await s.ExportCsvAsync(from, to, ct);
-            // A byte order mark lets Excel read Sinhala text correctly.
-            var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv)).ToArray();
-            return Results.File(bytes, "text/csv; charset=utf-8", $"bills-{from?.ToString("yyyy-MM-dd") ?? "start"}-to-{to?.ToString("yyyy-MM-dd") ?? "now"}.csv");
+            return PettyCashEndpoints.CsvFile(csv, $"bills-{from?.ToString("yyyy-MM-dd") ?? "start"}-to-{to?.ToString("yyyy-MM-dd") ?? "now"}.csv");
         });
 
         bills.MapPut("/bills/{id:int}", async (int id, EditBillRequest r, IBillFilingService s, CancellationToken ct) =>
             await s.EditAsync(id, r, ct) ? Results.NoContent() : Results.NotFound());
 
-        bills.MapDelete("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
+        removals.MapDelete("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
             await s.RemoveAsync(id, ct) ? Results.NoContent() : Results.NotFound());
 
         bills.MapPut("/bills/{id:int}/category", async (int id, ChangeBillCategoryRequest r, IBillFilingService s, CancellationToken ct) =>
@@ -70,7 +75,7 @@ public static class BillEndpoints
         bills.MapPost("/shops/separate", async (SeparateShopRequest r, ShopService s, CancellationToken ct) =>
             await s.SeparateAsync(r.Name, ct) ? Results.NoContent() : Results.NotFound());
 
-        bills.MapPost("/scan", async (HttpRequest http, IBillScanService s, CancellationToken ct) =>
+        scans.MapPost("/scan", async (HttpRequest http, IBillScanService s, CancellationToken ct) =>
         {
             var form = await http.ReadFormAsync(ct);
             var file = await ReadFileAsync(form.Files["file"], ct) ?? throw new DomainException("Choose a file to scan.");
@@ -90,7 +95,8 @@ public static class BillEndpoints
         }
     }
 
-    private static async Task<UploadedFile?> ReadFileAsync(IFormFile? file, CancellationToken ct)
+    /// <summary>Reads an uploaded file; null when there is none.</summary>
+    public static async Task<UploadedFile?> ReadFileAsync(IFormFile? file, CancellationToken ct)
     {
         if (file is null) return null;
         using var ms = new MemoryStream();

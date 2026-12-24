@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { householdApi } from "./householdApi";
 import { HEADING } from "./ui";
 
-/** The household's Apache Superset dashboard, shown inside the page for whoever is signed in. */
+/** The organization's Apache Superset dashboard, shown inside the page for whoever is signed in. */
 export function SupersetDashboard() {
   const { data } = useQuery({ queryKey: ["superset"], queryFn: householdApi.superset, staleTime: Infinity });
   const mount = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export function SupersetDashboard() {
     <Card label="More charts" className="gap-3">
       <div className="flex flex-col gap-0.5">
         <h2 className={HEADING}>More charts</h2>
-        <p className="text-[13px] text-muted">From the household&apos;s Superset dashboard. Use the filters inside it to change the period.</p>
+        <p className="text-[13px] text-muted">From your organization&apos;s Superset dashboard. Use the filters inside it to change the period.</p>
       </div>
       {error && <p role="alert" className="text-sm font-semibold text-warn">{error}</p>}
       <div ref={mount} className="h-[720px] w-full overflow-hidden rounded-[10px] border border-line-soft [&>iframe]:h-full [&>iframe]:w-full [&>iframe]:border-0" />

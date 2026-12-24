@@ -31,6 +31,10 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AccountCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("Address")
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
@@ -51,12 +55,44 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("CategoryId");
 
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
+
+                    b.Property<int?>("DecidedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("DecidedByUserId");
+
+                    b.Property<DateTimeOffset?>("DecidedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("DeletedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("DeletedByUserId");
+
+                    b.Property<DateTimeOffset?>("DeletedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("EnteredBy")
+                        .HasColumnType("int")
+                        .HasColumnName("EnteredByUserId");
+
+                    b.Property<DateTimeOffset?>("EnteredOn")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("FileName")
                         .HasMaxLength(260)
                         .HasColumnType("nvarchar(260)");
+
+                    b.Property<decimal?>("ForeignAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("HasFile")
                         .HasColumnType("bit");
@@ -73,6 +109,10 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.Property<string>("MerchantSi")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<int?>("OriginalMerchant")
                         .HasColumnType("int")
@@ -94,11 +134,40 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Rate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("Recipient")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int?>("RecurringBillId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("Refunded")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("RejectedReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<bool>("Scanned")
                         .HasColumnType("bit");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SubscriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Tax")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<TimeOnly?>("Time")
                         .HasColumnType("time");
@@ -113,9 +182,47 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PaidBy");
 
+                    b.HasIndex("ProjectId");
+
                     b.HasIndex("RecurringBillId");
 
+                    b.HasIndex("SubscriptionId");
+
                     b.ToTable("Bills");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Bills.BillChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int?>("BillId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("By")
+                        .HasColumnType("int")
+                        .HasColumnName("ByUserId");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("On")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillId");
+
+                    b.ToTable("BillChanges");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Domain.Bills.BillFile", b =>
@@ -247,6 +354,264 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("ShopDifferences");
                 });
 
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashAdvance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("BoxId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("By")
+                        .HasColumnType("int")
+                        .HasColumnName("ByUserId");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Member")
+                        .HasColumnType("int")
+                        .HasColumnName("MemberUserId");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateOnly?>("SettledOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoxId");
+
+                    b.ToTable("CashAdvances");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashBox", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("ApprovalLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FixedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("HandoverCountId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("HandoverTo")
+                        .HasColumnType("int")
+                        .HasColumnName("HandoverToUserId");
+
+                    b.Property<int>("Holder")
+                        .HasColumnType("int")
+                        .HasColumnName("HolderUserId");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("LowAt")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("NextVoucher")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Uses")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HandoverCountId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("CashBoxes");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashCount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BoxId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("By")
+                        .HasColumnType("int")
+                        .HasColumnName("ByUserId");
+
+                    b.Property<decimal>("Counted")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("EnteredOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Expected")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoxId");
+
+                    b.ToTable("CashCounts");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashMovement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AdvanceId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("BoxId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("By")
+                        .HasColumnType("int")
+                        .HasColumnName("ByUserId");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("EnteredOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Member")
+                        .HasColumnType("int")
+                        .HasColumnName("MemberUserId");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("OtherBoxId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ReversesId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdvanceId");
+
+                    b.HasIndex("BoxId");
+
+                    b.HasIndex("OtherBoxId");
+
+                    b.HasIndex("ReversesId")
+                        .IsUnique()
+                        .HasFilter("[ReversesId] IS NOT NULL");
+
+                    b.ToTable("CashMovements");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.TopUpRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset>("AskedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("BoxId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("By")
+                        .HasColumnType("int")
+                        .HasColumnName("ByUserId");
+
+                    b.Property<int?>("DecidedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("DecidedByUserId");
+
+                    b.Property<DateTimeOffset?>("DecidedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BoxId");
+
+                    b.ToTable("TopUpRequests");
+                });
+
             modelBuilder.Entity("ExpenseTracker.Domain.Categorisation.LearnedMerchant", b =>
                 {
                     b.Property<int>("Id")
@@ -330,7 +695,14 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.Property<int>("BudgetsAccess")
                         .HasColumnType("int");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
                     b.Property<int>("ExpensesAccess")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FeaturesOff")
                         .HasColumnType("int");
 
                     b.Property<string>("HighlightColour")
@@ -357,6 +729,15 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<DateTimeOffset?>("PhotoChangedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SessionVersion")
+                        .HasColumnType("int");
+
                     b.Property<int>("ShoppingAccess")
                         .HasColumnType("int");
 
@@ -365,6 +746,10 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(15)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("[Email] IS NOT NULL");
 
                     b.HasIndex("Name")
                         .IsUnique()
@@ -509,6 +894,11 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.Property<int>("Port")
                         .HasColumnType("int");
 
+                    b.Property<string>("SiteAddress")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.HasKey("Id");
 
                     b.ToTable("EmailConfigs");
@@ -572,6 +962,25 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("JoinRequests");
                 });
 
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.MemberPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MemberPhotos");
+                });
+
             modelBuilder.Entity("ExpenseTracker.Domain.Household.PantryItem", b =>
                 {
                     b.Property<int>("Id")
@@ -615,6 +1024,33 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("PantryItems");
                 });
 
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.PasswordReset", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("ExpiresOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("PasswordResets");
+                });
+
             modelBuilder.Entity("ExpenseTracker.Domain.Household.RecurringBill", b =>
                 {
                     b.Property<int>("Id")
@@ -622,6 +1058,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AddsUnpaid")
+                        .HasColumnType("bit");
 
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
@@ -798,6 +1237,39 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("WhatsAppMessages");
                 });
 
+            modelBuilder.Entity("ExpenseTracker.Domain.Organizations.OrganizationSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal?>("ApprovalLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("PartsOn")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("RegistrationNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("OrganizationSettings");
+                });
+
             modelBuilder.Entity("ExpenseTracker.Domain.PriceWatch.InflationRate", b =>
                 {
                     b.Property<int>("Id")
@@ -910,6 +1382,320 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("PriceTimelines");
                 });
 
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.Account", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("Category")
+                        .HasColumnType("int")
+                        .HasColumnName("CategoryId");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("Kind")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Category")
+                        .IsUnique()
+                        .HasFilter("[CategoryId] IS NOT NULL");
+
+                    b.HasIndex("Kind")
+                        .IsUnique()
+                        .HasFilter("[Kind] IS NOT NULL");
+
+                    b.ToTable("Accounts");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.Attachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BillId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("By")
+                        .HasColumnType("int")
+                        .HasColumnName("ByUserId");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("On")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("SubscriptionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillId");
+
+                    b.HasIndex("SubscriptionId");
+
+                    b.ToTable("Attachments");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.BankLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AddedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("AddedByUserId");
+
+                    b.Property<DateTimeOffset>("AddedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("DecidedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("DecidedByUserId");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("IgnoredReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("MovementId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PaymentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Upload")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("MovementId")
+                        .IsUnique()
+                        .HasFilter("[MovementId] IS NOT NULL");
+
+                    b.HasIndex("PaymentId")
+                        .IsUnique()
+                        .HasFilter("[PaymentId] IS NOT NULL");
+
+                    b.ToTable("BankLines");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.MonthClosing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClosedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("ClosedByUserId");
+
+                    b.Property<DateTimeOffset>("ClosedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("ReopenedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("ReopenedByUserId");
+
+                    b.Property<DateTimeOffset?>("ReopenedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Month")
+                        .IsUnique()
+                        .HasFilter("[ReopenedOn] IS NULL");
+
+                    b.ToTable("MonthClosings");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.Project", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("Budget")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsMonthly")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.Subscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly?>("CancelledOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("int")
+                        .HasColumnName("CategoryId");
+
+                    b.Property<bool>("ChargedAutomatically")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<int>("Cycle")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("NoticeDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Rate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("RenewalDay")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("RenewsOn")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("Responsible")
+                        .HasColumnType("int")
+                        .HasColumnName("ResponsibleUserId");
+
+                    b.Property<int>("Supplier")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopId");
+
+                    b.Property<int?>("Users")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Subscriptions");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.Supplier", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Shop")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopId");
+
+                    b.Property<string>("TaxNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Shop")
+                        .IsUnique();
+
+                    b.ToTable("Suppliers");
+                });
+
             modelBuilder.Entity("ExpenseTracker.Infrastructure.Persistence.ItemRow", b =>
                 {
                     b.Property<int>("Id")
@@ -975,10 +1761,20 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ExpenseTracker.Domain.Bills.Bill", b =>
                 {
+                    b.HasOne("ExpenseTracker.Domain.Records.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("ExpenseTracker.Domain.Household.RecurringBill", null)
                         .WithMany()
                         .HasForeignKey("RecurringBillId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ExpenseTracker.Domain.Records.Subscription", null)
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.OwnsMany("ExpenseTracker.Domain.Bills.BillCharge", "Charges", b1 =>
                         {
@@ -1075,9 +1871,76 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("BillId");
                         });
 
+                    b.OwnsMany("ExpenseTracker.Domain.Bills.BillPayment", "Payments", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<int?>("AdvanceId")
+                                .HasColumnType("int");
+
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.Property<int>("BillId")
+                                .HasColumnType("int");
+
+                            b1.Property<int?>("CashBoxId")
+                                .HasColumnType("int");
+
+                            b1.Property<DateOnly>("Date")
+                                .HasColumnType("date");
+
+                            b1.Property<int>("From")
+                                .HasColumnType("int")
+                                .HasColumnName("PaidFrom");
+
+                            b1.Property<int?>("VoucherNo")
+                                .HasColumnType("int");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("AdvanceId");
+
+                            b1.HasIndex("BillId");
+
+                            b1.HasIndex("CashBoxId");
+
+                            b1.ToTable("BillPayments", (string)null);
+
+                            b1.HasOne("ExpenseTracker.Domain.Cash.CashAdvance", null)
+                                .WithMany()
+                                .HasForeignKey("AdvanceId")
+                                .OnDelete(DeleteBehavior.NoAction);
+
+                            b1.WithOwner()
+                                .HasForeignKey("BillId");
+
+                            b1.HasOne("ExpenseTracker.Domain.Cash.CashBox", null)
+                                .WithMany()
+                                .HasForeignKey("CashBoxId")
+                                .OnDelete(DeleteBehavior.NoAction);
+                        });
+
                     b.Navigation("Charges");
 
                     b.Navigation("Items");
+
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Bills.BillChange", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Bills.Bill", "Bill")
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Bill");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Domain.Bills.BillFile", b =>
@@ -1085,6 +1948,86 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.HasOne("ExpenseTracker.Domain.Bills.Bill", null)
                         .WithOne("File")
                         .HasForeignKey("ExpenseTracker.Domain.Bills.BillFile", "BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashAdvance", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashBox", null)
+                        .WithMany()
+                        .HasForeignKey("BoxId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashBox", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashCount", "HandoverCount")
+                        .WithMany()
+                        .HasForeignKey("HandoverCountId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("HandoverCount");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashCount", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashBox", null)
+                        .WithMany()
+                        .HasForeignKey("BoxId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.CashMovement", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashAdvance", "Advance")
+                        .WithMany()
+                        .HasForeignKey("AdvanceId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashBox", null)
+                        .WithMany()
+                        .HasForeignKey("BoxId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashBox", null)
+                        .WithMany()
+                        .HasForeignKey("OtherBoxId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashMovement", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Advance");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Cash.TopUpRequest", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashBox", null)
+                        .WithMany()
+                        .HasForeignKey("BoxId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.MemberPhoto", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Household.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("ExpenseTracker.Domain.Household.MemberPhoto", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.PasswordReset", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Household.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("ExpenseTracker.Domain.Household.PasswordReset", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -1171,6 +2114,27 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Points");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.Attachment", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Bills.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("ExpenseTracker.Domain.Records.Subscription", null)
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Records.BankLine", b =>
+                {
+                    b.HasOne("ExpenseTracker.Domain.Cash.CashMovement", null)
+                        .WithMany()
+                        .HasForeignKey("MovementId")
+                        .OnDelete(DeleteBehavior.NoAction);
                 });
 
             modelBuilder.Entity("ExpenseTracker.Domain.Bills.Bill", b =>

@@ -55,4 +55,13 @@ public class ShopMergeTests
         Assert.Equal("Cargills", ShopAlias.Resolve(aliases, "Cargills"));
         Assert.Throws<DomainException>(() => new ShopAlias("Keells", "Keells"));
     }
+
+    [Fact]
+    public void A_shop_typed_with_other_capitals_is_the_saved_one()
+    {
+        string[] shops = ["Cargills food city", "KEELLS", "Keells"];
+        Assert.Equal("Cargills food city", ShopAlias.SavedSpelling(shops, "Cargills Food City "));
+        Assert.Equal("Keells", ShopAlias.SavedSpelling(shops, "Keells"));
+        Assert.Equal("New Shop", ShopAlias.SavedSpelling(shops, "New Shop"));
+    }
 }

@@ -20,7 +20,9 @@ public sealed class DashboardService(
     /// <inheritdoc />
     public async Task<DashboardDto> GetAsync(DashboardQuery q, CancellationToken ct)
     {
-        var all = await bills.GetAllAsync(ct);
+        // The list also shows bills waiting or rejected; everything else is worked out from the bills that count.
+        var records = await bills.GetRecordsAsync(ct);
+        var all = records.Where(b => b.Counts).ToList();
         var rates = await priceWatch.GetInflationRatesAsync(ct);
         var markets = (await priceWatch.GetMarketPricesAsync(ct)).ToDictionary(m => m.Key);
         var timelines = await priceWatch.GetTimelinesAsync(ct);
@@ -30,10 +32,11 @@ public sealed class DashboardService(
         var periods = BillPeriod.ForToday(today.Today);
         var period = q.Period == BillPeriod.CustomKey ? BillPeriod.Custom(q.From, q.To) : periods.FirstOrDefault(p => p.Key == q.Period) ?? periods[0];
         bool? scanned = q.Source switch { "scanned" => true, "manual" => false, _ => null };
-        var filter = new BillFilter(q.Q, period, q.Shop, q.Lang, scanned);
+        var filter = new BillFilter(q.Q, period, q.Shop, q.Lang, scanned, q.PaidFrom, q.Status, q.Project, q.EnteredBy, today.Today);
 
-        var baseSet = all.Where(filter.Matches).ToList();
-        var shown = baseSet.Where(b => string.IsNullOrEmpty(q.Category) || b.Category == q.Category).ToList();
+        var baseSet = records.Where(filter.Matches).ToList();
+        var listed = baseSet.Where(b => string.IsNullOrEmpty(q.Category) || b.Category == q.Category).ToList();
+        var shown = listed.Where(b => b.Counts).ToList();
         var byCategory = shown.SelectMany(b => b.AmountByCategory()).GroupBy(c => c.Category).Select(g => (Name: g.Key, Amount: g.Sum(c => c.Amount))).OrderByDescending(c => c.Amount).ToList();
         var total = shown.Sum(b => b.Amount);
         var max = byCategory.Count > 0 ? byCategory[0].Amount : 1;
@@ -52,12 +55,12 @@ public sealed class DashboardService(
         return new DashboardDto(
             today.Today.ToString("yyyy-MM-dd"),
             period.Label,
-            all.Count,
+            records.Count,
             periods.Select(p => new OptionDto(p.Key, p.Label)).ToList(),
-            all.Select(b => b.Merchant).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToList(),
+            records.Select(b => b.Merchant).Distinct().Order(StringComparer.OrdinalIgnoreCase).ToList(),
             allCategories.Where(c => baseSet.Any(b => b.Category == c)).ToList(),
             allCategories,
-            shown.Select(b => new BillRowDto(b.Id, b.Merchant, b.Category, b.Scanned, b.Lang, b.Date.ToString("yyyy-MM-dd"), b.Amount, b.Items.Count)).ToList(),
+            listed.Select(b => new BillRowDto(b.Id, b.Merchant, b.Category, b.Scanned, b.Lang, b.Date.ToString("yyyy-MM-dd"), b.Amount, b.Items.Count, b.Status, b.Unpaid)).ToList(),
             new SummaryDto(total, shown.Count, shown.Count(b => b.Lang == BillLanguage.Sinhala), byCategory.Count > 0 ? byCategory[0].Name : null),
             byCategory.Select(c => new BreakdownDto(c.Name, c.Amount, Percent(c.Amount, total), Math.Max(4, Percent(c.Amount, max)))).ToList(),
             rates.Where(r => r.PreviousRate is not null).Select(r => new InflationCardDto(r.Label, r.Rate, r.PreviousRate, r.Note)).ToList(),
@@ -69,7 +72,7 @@ public sealed class DashboardService(
             BuildChecks(shown, markets),
             BuildItemMonths(all, mappings),
             ItemTotals.FindQuestions(all.SelectMany(b => b.Items), mappings).Select(q => new ItemQuestionDto(q.KeyA, q.NameA, q.KeyB, q.NameB)).ToList(),
-            SimilarShops.Find(all.Select(b => b.Merchant), await shopDifferences.ListAsync(ct)),
+            SimilarShops.Find(records.Select(b => b.Merchant), await shopDifferences.ListAsync(ct)),
             timelines.Select(ToDto).ToList(),
             readerStatus.IsAvailable);
     }

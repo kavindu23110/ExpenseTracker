@@ -47,14 +47,19 @@ const NOBODY = { storageState: { cookies: [], origins: [] } };
 test("someone who registers can sign in only after the owner approves", async ({ page, browser }) => {
   const visitor = await (await browser.newContext(NOBODY)).newPage();
   await visitor.goto("/");
-  await visitor.getByRole("button", { name: "Register" }).click();
+  await visitor.getByRole("button", { name: "Register", exact: true }).click();
+  await visitor.getByLabel("Organization").fill("Home");
   await visitor.getByLabel("Name").fill("Newcomer");
   await visitor.getByLabel("Password", { exact: true }).fill("newcomer-pass");
   await visitor.getByLabel("Repeat password").fill("something-else");
-  await visitor.getByRole("button", { name: "Register" }).click();
+  await visitor.getByRole("button", { name: "Register", exact: true }).click();
   await expect(visitor.getByRole("alert").filter({ hasText: "not the same" })).toBeVisible();
   await visitor.getByLabel("Repeat password").fill("newcomer-pass");
-  await visitor.getByRole("button", { name: "Register" }).click();
+  await visitor.getByLabel("Organization").fill("No such place");
+  await expect(visitor.getByText("There is no organization with that name.")).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "Register", exact: true })).toBeDisabled();
+  await visitor.getByLabel("Organization").fill("home");
+  await visitor.getByRole("button", { name: "Register", exact: true }).click();
   await expect(visitor.getByRole("heading", { name: "Request sent" })).toBeVisible();
 
   await visitor.getByRole("button", { name: "Back to sign in" }).click();
@@ -84,22 +89,24 @@ test("the owner emails an invitation that works once", async ({ page, browser })
   try {
     await page.goto("/#members");
     await page.getByRole("button", { name: "Set up email" }).click();
-    await page.getByLabel("Email address").fill("home@example.com");
+    await page.getByRole("region", { name: "Email account" }).getByLabel("Email address").fill("home@example.com");
     await page.getByLabel("Email password").fill("mail-password");
     await page.getByLabel("Mail server").fill("localhost");
     await page.getByLabel("Port").fill(String(mail.port));
+    await expect(page.getByLabel("Site address")).toHaveValue(new URL(page.url()).origin);
     await page.getByRole("button", { name: "Save email account" }).click();
     await page.getByRole("button", { name: "Send test email" }).click();
     await expect(page.getByText("Test email sent to home@example.com.")).toBeVisible();
     expect(await (await page.request.get("/api/settings/email")).text()).not.toContain("mail-password");
 
-    await openTab(page, "Household");
-    await page.getByLabel("Email address").fill("guest@example.com");
+    await openTab(page, "Members");
+    // Settings has an "Email address" too, and may still be showing.
+    await page.getByRole("region", { name: "Joining" }).getByLabel("Email address").fill("guest@example.com");
     await page.getByRole("button", { name: "Send invitation" }).click();
     await expect(page.getByText("Invitation sent to guest@example.com.")).toBeVisible();
     const { to, text } = mail.messages.at(-1)!;
     expect(to).toBe("guest@example.com");
-    const link = text.match(/http:\/\/\S+#join=[0-9a-f]{64}/)![0];
+    const link = text.match(/http:\/\/\S+#join=1\.[0-9a-f]{64}/)![0];
 
     const guest = await (await browser.newContext(NOBODY)).newPage();
     await guest.goto(link);
@@ -110,6 +117,7 @@ test("the owner emails an invitation that works once", async ({ page, browser })
     await guest.getByRole("button", { name: "Create account" }).click();
     await expect(guest.getByRole("navigation", { name: "Main" }).first()).toBeVisible();
     expect(guest.url()).not.toContain("join=");
+    expect((await (await guest.request.get("/api/auth/session")).json()).email).toBe("guest@example.com");
     await guest.context().close();
 
     const token = link.split("#join=")[1];

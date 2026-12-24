@@ -2,6 +2,9 @@ import { expect, type Page } from "@playwright/test";
 
 export const OWNER = { name: "E2E Owner", password: "e2e-password-123" };
 
+/** Where the signed-in owner is kept for the other tests. */
+export const OWNER_SESSION = `e2e/.auth/owner${process.env.E2E_GROUP ?? ""}.json`;
+
 /** Opens a page from the main menu. */
 export async function openTab(page: Page, name: string) {
   await page.getByRole("navigation", { name: "Main" }).first().getByRole("button", { name, exact: true }).click();

@@ -5,6 +5,7 @@ import { TextField } from "@/components/ui/Field";
 import { api } from "@/lib/api";
 import { money2 } from "@/lib/format";
 import type { BillDetail, BillItem } from "@/lib/types";
+import { RecordFields, sourceOf } from "@/features/organization/RecordFields";
 import { ItemCategorySelect } from "./ItemCategorySelect";
 import { PaidBySelect } from "./PaidBySelect";
 
@@ -18,6 +19,7 @@ export function BillEditForm({ bill, categories, onDone }: { bill: BillDetail; c
   const [merchant, setMerchant] = useState(bill.merchant);
   const [date, setDate] = useState(bill.date);
   const [paidBy, setPaidBy] = useState(bill.paidBy ?? "");
+  const [source, setSource] = useState(() => sourceOf(bill.record));
   const [total, setTotal] = useState(String(bill.amount));
   const [lines, setLines] = useState<Line[]>(bill.items.map((i) => ({ ...i, qtyText: String(i.qty), priceText: String(i.price) })));
   const charges = bill.charges.reduce((sum, c) => sum + c.amount, 0);
@@ -30,6 +32,7 @@ export function BillEditForm({ bill, categories, onDone }: { bill: BillDetail; c
       date,
       amount: bill.scanned ? parseFloat(total) : computed,
       paidBy: paidBy || null,
+      ...source,
       items: lines.map((l) => ({ name: l.name, nameSi: l.nameSi, qty: parseFloat(l.qtyText), price: parseFloat(l.priceText), unit: l.unit?.trim() || null, markedPrice: l.markedPrice, marketKey: l.marketKey, amount: 0, category: l.category ?? null })),
     }),
     onSuccess: async () => {
@@ -41,15 +44,16 @@ export function BillEditForm({ bill, categories, onDone }: { bill: BillDetail; c
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField id={`e-shop-${bill.id}`} label="Shop" required value={merchant} onChange={(e) => setMerchant(e.target.value)} />
+        <TextField id={`e-shop-${bill.id}`} label="Shop" required data-capitalise value={merchant} onChange={(e) => setMerchant(e.target.value)} />
         <TextField id={`e-date-${bill.id}`} label="Date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
         <PaidBySelect id={`e-paid-by-${bill.id}`} value={paidBy} onChange={setPaidBy} />
+        <RecordFields id={`e-${bill.id}`} value={source} onChange={setSource} shop={merchant} date={date} total={bill.scanned ? parseFloat(total) || 0 : computed} charges={bill.charges} saved={bill} />
       </div>
       {lines.map((l, i) => (
         <fieldset key={i} className="grid grid-cols-3 items-end gap-3 rounded-[10px] border border-line-soft bg-soft p-3">
           <legend className="sr-only">Line {i + 1}</legend>
           <div className="col-span-3 flex flex-col gap-1">
-            <TextField id={`e-name-${bill.id}-${i}`} label="Item" required value={l.name} onChange={(e) => setLine(i, { name: e.target.value, nameSi: null, marketKey: null })} />
+            <TextField id={`e-name-${bill.id}-${i}`} label="Item" required data-capitalise value={l.name} onChange={(e) => setLine(i, { name: e.target.value, nameSi: null, marketKey: null })} />
             {l.nameSi && <span lang="si" className="text-xs text-muted">On the bill: {l.nameSi}</span>}
           </div>
           <TextField id={`e-qty-${bill.id}-${i}`} label="Qty" type="number" min="0.001" step="any" required mono value={l.qtyText} onChange={(e) => setLine(i, { qtyText: e.target.value })} />

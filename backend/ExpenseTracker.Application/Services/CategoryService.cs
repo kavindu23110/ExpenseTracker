@@ -3,11 +3,12 @@ using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Bills;
 using ExpenseTracker.Domain.Categorisation;
 using ExpenseTracker.Domain.Household;
+using ExpenseTracker.Domain.Records;
 
 namespace ExpenseTracker.Application.Services;
 
 /// <summary>The categories table: built-in categories plus those the household added.</summary>
-public sealed class CategoryService(IStore<SpendingCategory> categories, IBillRepository bills, IStore<Budget> budgets, IStore<RecurringBill> recurring, IStore<CustomChart> charts)
+public sealed class CategoryService(IStore<SpendingCategory> categories, IBillRepository bills, IStore<Budget> budgets, IStore<RecurringBill> recurring, IStore<CustomChart> charts, IStore<Subscription> subscriptions, IStore<Account> accounts)
 {
     /// <summary>Lists the household's own categories by name.</summary>
     public async Task<IReadOnlyList<string>> CustomAsync(CancellationToken ct) =>
@@ -41,11 +42,13 @@ public sealed class CategoryService(IStore<SpendingCategory> categories, IBillRe
     public async Task<bool> RemoveAsync(string name, CancellationToken ct)
     {
         if ((await categories.ListAsync(ct)).FirstOrDefault(c => !c.BuiltIn && c.Name == name) is not { } category) return false;
-        var inUse = (await bills.GetAllAsync(ct)).Any(b => b.Category == category.Name || b.Items.Any(i => i.Category == category.Name))
+        var inUse = ((IEnumerable<Bill>)[.. await bills.GetRecordsAsync(ct), .. await bills.GetDeletedAsync(ct)]).Any(b => b.Category == category.Name || b.Items.Any(i => i.Category == category.Name))
             || (await budgets.ListAsync(ct)).Any(b => b.Category == category.Name)
             || (await recurring.ListAsync(ct)).Any(b => b.Category == category.Name || b.Changes.Any(c => c.Category == category.Name))
+            || (await subscriptions.ListAsync(ct)).Any(s => s.Category == category.Name)
             || (await charts.ListAsync(ct)).Any(c => c.Category == category.Name);
         if (inUse) throw new DomainException($"{category.Name} is used by a bill, item, budget, recurring bill or chart, so it can't be removed.");
+        foreach (var account in (await accounts.ListAsync(ct)).Where(a => a.Category == category.Name)) accounts.Remove(account);
         categories.Remove(category);
         await categories.SaveAsync(ct);
         return true;

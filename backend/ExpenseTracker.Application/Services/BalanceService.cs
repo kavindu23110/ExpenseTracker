@@ -2,18 +2,19 @@ using ExpenseTracker.Application.Models;
 using ExpenseTracker.Application.Ports;
 using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Household;
+using ExpenseTracker.Domain.Organizations;
 
 namespace ExpenseTracker.Application.Services;
 
 /// <summary>Who paid what, and who owes whom.</summary>
-public sealed class BalanceService(IBillRepository bills, IStore<AppUser> users, IStore<Settlement> settlements, ITodayProvider today)
+public sealed class BalanceService(IBillRepository bills, IStore<AppUser> users, IStore<Settlement> settlements, OrganizationRecords records, ITodayProvider today)
 {
     /// <summary>Each member's balance, the payments that would clear them, and recent settle-ups.</summary>
     public async Task<BalancesDto> GetAsync(CancellationToken ct)
     {
         var members = (await users.ListAsync(ct)).Select(u => u.Name).OrderBy(n => n).ToList();
         var paid = await settlements.ListAsync(ct);
-        var balances = HouseholdBalance.Compute(members, await bills.GetAllAsync(ct), paid);
+        var balances = HouseholdBalance.Compute(members, await bills.GetAllAsync(ct), paid, (await records.ShownAsync(ct)).HasFlag(OrganizationPart.PettyCash));
         return new(
             balances.Select(b => new MemberBalanceDto(b.Member, b.Paid, b.Share, b.Balance)).ToList(),
             HouseholdBalance.SettleUp(balances).Select(p => new SuggestedPaymentDto(p.From, p.To, p.Amount)).ToList(),

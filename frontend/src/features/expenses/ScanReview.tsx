@@ -4,10 +4,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { api } from "@/lib/api";
-import { money, money2, qtyLabel } from "@/lib/format";
+import { localToday, money, money2, qtyLabel } from "@/lib/format";
 import type { BillDraft } from "@/lib/types";
 import { ItemName } from "./ItemName";
 import { ItemCategorySelect } from "./ItemCategorySelect";
+import { RecordFields, scannedSource } from "@/features/organization/RecordFields";
 import { PaidBySelect } from "./PaidBySelect";
 import { ReceiptPreview } from "./ReceiptPreview";
 
@@ -24,12 +25,13 @@ export function ScanReview({ draft, onChange, file, previewUrl, categories, onDi
   const [amount, setAmount] = useState(draft.amount.toFixed(2));
   const [category, setCategory] = useState(draft.suggestion.category);
   const [paidBy, setPaidBy] = useState("");
+  const [source, setSource] = useState(() => scannedSource(draft.billNo));
   const isSi = draft.lang === "si";
   const parsedAmount = parseFloat(amount.replace(/[^0-9.]/g, "")) || 0;
   const change = draft.paid != null ? draft.paid - parsedAmount : null;
 
   const save = useMutation({
-    mutationFn: () => api.saveBill({ ...draft, amount: parsedAmount, category, suggestedCategory: draft.suggestion.category, paidBy: paidBy || null }, file),
+    mutationFn: () => api.saveBill({ ...draft, amount: parsedAmount, category, suggestedCategory: draft.suggestion.category, paidBy: paidBy || null, ...source }, file),
     onSuccess: ({ id }) => onSaved(id, `Saved ${money(parsedAmount)} at ${draft.merchant} under ${category}, with ${draft.items.length} line items${isSi ? " translated from Sinhala." : "."}`),
   });
 
@@ -54,7 +56,7 @@ export function ScanReview({ draft, onChange, file, previewUrl, categories, onDi
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <TextField id="f-merchant" label="Shop" type="text" value={draft.merchant} onChange={(e) => onChange({ ...draft, merchant: e.target.value })} />
+            <TextField id="f-merchant" label="Shop" type="text" data-capitalise value={draft.merchant} onChange={(e) => onChange({ ...draft, merchant: e.target.value })} />
             {isSi && draft.merchantSi && <span className="text-[13px] text-muted">On the bill: <span lang="si" className="font-semibold text-ink">{draft.merchantSi}</span></span>}
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -88,6 +90,7 @@ export function ScanReview({ draft, onChange, file, previewUrl, categories, onDi
 
           <div className="flex flex-col gap-2">
             <PaidBySelect id="scan-paid-by" value={paidBy} onChange={setPaidBy} defaultToMe />
+            <RecordFields id="scan" value={source} onChange={setSource} shop={draft.merchant} date={draft.date ?? localToday()} total={parsedAmount} charges={draft.charges} onRupees={(rupees) => setAmount(rupees.toFixed(2))} />
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span id="cat-label" className="text-[13px] font-semibold text-ink-2">Category</span>
               <span className="text-[13px] font-semibold text-accent-ink">Suggested {draft.suggestion.category} · {draft.suggestion.confidence}% sure</span>

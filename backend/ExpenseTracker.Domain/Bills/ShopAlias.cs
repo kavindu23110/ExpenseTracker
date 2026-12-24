@@ -27,4 +27,11 @@ public sealed class ShopAlias
 
     /// <summary>The name to file a shop under.</summary>
     public static string Resolve(IEnumerable<ShopAlias> aliases, string name) => aliases.FirstOrDefault(a => Same(a.Name, name))?.Into ?? name;
+
+    /// <summary>The saved spelling of a shop, so different capitals do not make a second shop; the name itself when it is new.</summary>
+    public static string SavedSpelling(IEnumerable<string> shops, string name)
+    {
+        var alike = shops.Where(s => Same(s, name)).ToList();
+        return alike.Contains(name.Trim()) ? name : alike.FirstOrDefault() ?? name;
+    }
 }

@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Segments } from "@/components/ui/Segments";
 import { BUTTON } from "@/features/household/ui";
 import { useAccess } from "@/features/household/useAccess";
+import { WaitingBills } from "@/features/organization/WaitingBills";
 import { api } from "@/lib/api";
 import { NO_FILTERS, type Filters } from "@/lib/types";
 import { AlertsBanner } from "./AlertsBanner";
@@ -35,7 +36,7 @@ export function ExpensesPage({ addRequest }: { addRequest: number }) {
     setOpenId(id);
     setView("bills");
     setFilters((f) => ({ ...f, category: "" }));
-    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    queryClient.invalidateQueries();
   };
 
   const pickFile = (file: File) => {
@@ -58,6 +59,7 @@ export function ExpensesPage({ addRequest }: { addRequest: number }) {
     <>
       <PageHeader title="Expenses" />
       <AlertsBanner />
+      <WaitingBills onOpen={(id) => { setFilters(NO_FILTERS); setView("bills"); setOpenId(id); }} />
       <FilterBar filters={filters} onChange={setFilters} data={data} />
       <div className={`grid grid-cols-1 items-stretch gap-5 ${canEdit ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
         <SpendingPanel data={data} category={filters.category} onCategory={(category) => setFilters({ ...filters, category })} />

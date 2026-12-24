@@ -20,3 +20,16 @@ public enum AccessLevel
     View = 1,
     Edit = 2,
 }
+
+/// <summary>What a member of an organization does besides entering bills. Stored as numbers, so keep them.</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(Bills.CamelCaseEnum<MemberRole>))]
+public enum MemberRole
+{
+    Member = 0,
+
+    /// <summary>Approves and rejects bills above the limit, except their own.</summary>
+    Approver = 1,
+
+    /// <summary>Sees and exports every record, and changes none.</summary>
+    Accountant = 2,
+}

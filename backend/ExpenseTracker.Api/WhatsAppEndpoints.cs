@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using ExpenseTracker.Application.Ports;
 using ExpenseTracker.Application.Services;
 using ExpenseTracker.Domain.Household;
 using Microsoft.AspNetCore.Authorization;
@@ -11,26 +12,30 @@ public static class WhatsAppEndpoints
     /// <summary>Maps the webhook.</summary>
     public static void MapWhatsAppEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/whatsapp/webhook", async (HttpRequest r, WhatsAppConfigService config, CancellationToken ct) =>
+        // The first organization's address has no number, as it was there before the others.
+        foreach (var (path, first) in new[] { ("/api/whatsapp/webhook", true), ("/api/whatsapp/webhook/{organizationId:int}", false) })
         {
-            var o = await config.GetAsync(ct);
-            return o.IsConfigured && r.Query["hub.mode"] == "subscribe" && r.Query["hub.verify_token"] == o.VerifyToken
-                ? Results.Text(r.Query["hub.challenge"].ToString())
-                : Results.StatusCode(StatusCodes.Status403Forbidden);
-        });
+            app.MapGet(path, async (HttpRequest r, IOrganizationDirectory directory, OrganizationScopes scopes, CancellationToken ct) =>
+            {
+                var (_, o) = await ConfigAsync(IdIn(r, first), directory, scopes, ct);
+                return o.IsConfigured && r.Query["hub.mode"] == "subscribe" && r.Query["hub.verify_token"] == o.VerifyToken
+                    ? Results.Text(r.Query["hub.challenge"].ToString())
+                    : Results.StatusCode(StatusCodes.Status403Forbidden);
+            });
 
-        app.MapPost("/api/whatsapp/webhook", async (HttpRequest r, WhatsAppConfigService config, Channel<WhatsAppInbound> queue, WhatsAppActivity activity, CancellationToken ct) =>
-        {
-            var o = await config.GetAsync(ct);
-            if (!o.IsConfigured) return Results.NotFound();
-            using var buffer = new MemoryStream();
-            await r.Body.CopyToAsync(buffer, ct);
-            var body = buffer.ToArray();
-            if (!WhatsAppWebhook.IsSigned(body, r.Headers["X-Hub-Signature-256"], o.AppSecret)) return Results.Unauthorized();
-            activity.LastReceived = DateTimeOffset.UtcNow;
-            foreach (var message in WhatsAppWebhook.Parse(body)) await queue.Writer.WriteAsync(message, ct);
-            return Results.Ok();
-        });
+            app.MapPost(path, async (HttpRequest r, IOrganizationDirectory directory, OrganizationScopes scopes, Channel<WhatsAppDelivery> queue, WhatsAppActivity activity, CancellationToken ct) =>
+            {
+                var (organization, o) = await ConfigAsync(IdIn(r, first), directory, scopes, ct);
+                if (organization is null || !o.IsConfigured) return Results.NotFound();
+                using var buffer = new MemoryStream();
+                await r.Body.CopyToAsync(buffer, ct);
+                var body = buffer.ToArray();
+                if (!WhatsAppWebhook.IsSigned(body, r.Headers["X-Hub-Signature-256"], o.AppSecret)) return Results.Unauthorized();
+                activity.Received(organization.Id, DateTimeOffset.UtcNow);
+                foreach (var message in WhatsAppWebhook.Parse(body)) await queue.Writer.WriteAsync(new WhatsAppDelivery(organization, message), ct);
+                return Results.Ok();
+            });
+        }
 
         var owner = new AuthorizeAttribute { Roles = AuthEndpoints.OwnerRole };
         app.MapGet("/api/settings/whatsapp", (WhatsAppSettingsService s, CancellationToken ct) => s.GetStatusAsync(ct)).RequireAuthorization(owner);
@@ -39,20 +44,26 @@ public static class WhatsAppEndpoints
         app.MapPost("/api/settings/whatsapp/check", (WhatsAppSettingsService s, CancellationToken ct) => s.CheckConnectionAsync(ct)).RequireAuthorization(owner);
         app.MapPost("/api/settings/whatsapp/test-message", (WhatsAppTestRequest r, WhatsAppSettingsService s, CancellationToken ct) => s.SendTestAsync(r.Number, ct)).RequireAuthorization(owner);
     }
+
+    private static int IdIn(HttpRequest r, bool first) => first ? Organization.FirstId : int.Parse((string)r.RouteValues["organizationId"]!);
+
+    private static async Task<(OrganizationInfo? Organization, WhatsAppOptions Options)> ConfigAsync(int id, IOrganizationDirectory directory, OrganizationScopes scopes, CancellationToken ct) =>
+        await directory.FindAsync(id, ct) is { } organization
+            ? (organization, await scopes.RunAsync(organization, s => s.GetRequiredService<WhatsAppConfigService>().GetAsync(ct)))
+            : (null, new WhatsAppOptions());
 }
 
 /// <summary>Handles delivered messages one at a time, because reading a bill can take minutes.</summary>
-public sealed class WhatsAppWorker(Channel<WhatsAppInbound> queue, IServiceScopeFactory scopes, ILogger<WhatsAppWorker> logger) : BackgroundService
+public sealed class WhatsAppWorker(Channel<WhatsAppDelivery> queue, OrganizationScopes scopes, ILogger<WhatsAppWorker> logger) : BackgroundService
 {
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var message in queue.Reader.ReadAllAsync(stoppingToken))
+        await foreach (var delivery in queue.Reader.ReadAllAsync(stoppingToken))
         {
             try
             {
-                using var scope = scopes.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<WhatsAppBillService>().ProcessAsync(message, stoppingToken);
+                await scopes.RunAsync(delivery.Organization, s => s.GetRequiredService<WhatsAppBillService>().ProcessAsync(delivery.Message, stoppingToken));
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

@@ -34,7 +34,7 @@ export function ThemeCard({ user }: { user: Member }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={!changed || save.busy} onClick={() => save.run(value)} className={PRIMARY}>{save.busy ? "Saving…" : "Save theme"}</button>
         {changed && <button type="button" onClick={() => setDraft(null)} className={BUTTON}>Undo</button>}
-        {own && !changed && <button type="button" disabled={save.busy} onClick={() => { setDraft(null); save.run({ main: null, highlight: null }); }} className={BUTTON}>Use the household&apos;s theme</button>}
+        {own && !changed && <button type="button" disabled={save.busy} onClick={() => { setDraft(null); save.run({ main: null, highlight: null }); }} className={BUTTON}>Use the organization&apos;s theme</button>}
       </div>
       {save.error && <p role="alert" className="text-sm font-semibold text-warn">{save.error}</p>}
     </Card>

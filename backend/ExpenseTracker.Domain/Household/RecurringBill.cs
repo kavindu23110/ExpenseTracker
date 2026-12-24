@@ -34,6 +34,12 @@ public sealed class RecurringBill
     /// <summary>Months with different terms; they never overlap.</summary>
     public IReadOnlyList<RecurringBillChange> Changes => _changes;
 
+    /// <summary>True when each month adds a bill that still has to be paid.</summary>
+    public bool AddsUnpaid { get; private set; }
+
+    /// <summary>Chooses between adding a paid bill and one to pay later.</summary>
+    public void AddUnpaid(bool unpaid) => AddsUnpaid = unpaid;
+
     /// <summary>Renames the bill.</summary>
     public void Rename(string name) => Name = CheckName(name);
 

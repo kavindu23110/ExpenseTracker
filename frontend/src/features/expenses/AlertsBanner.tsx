@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { householdApi } from "@/features/household/householdApi";
 
-const ICON = { budget: "Budget", bill: "Bill due", expiry: "Expiring" } as const;
+const ICON = { budget: "Budget", bill: "Bill due", expiry: "Expiring", cash: "Petty cash", supplier: "To pay", subscription: "Subscription", project: "Project", plan: "Your plan" } as const;
 
 /** Budgets running out, bills due and food about to expire. */
 export function AlertsBanner() {

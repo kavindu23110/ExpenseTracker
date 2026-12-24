@@ -5,16 +5,13 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Paged, usePages } from "@/components/ui/Paged";
 import { AccessCard } from "./AccessCard";
+import { Avatar } from "./Avatar";
 import { householdApi } from "./householdApi";
 import { JoinCard } from "./JoinCard";
 import type { Member } from "./types";
 import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
-import { VIEW, useAccess } from "./useAccess";
+import { VIEW, has, useAccess } from "./useAccess";
 import { useSaveAction } from "./useSaveAction";
-
-function Avatar({ name }: { name: string }) {
-  return <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-ink">{name.slice(0, 1).toUpperCase()}</span>;
-}
 
 function WhatsAppLink({ member }: { member: Member }) {
   const [number, setNumber] = useState(member.whatsAppNumber ?? "");
@@ -32,6 +29,7 @@ function WhatsAppLink({ member }: { member: Member }) {
 function BalancesCard() {
   const { canEdit } = useAccess("expenses");
   const { data } = useQuery({ queryKey: ["balances"], queryFn: householdApi.balances });
+  const { data: people } = useQuery({ queryKey: ["members"], queryFn: householdApi.members });
   const [form, setForm] = useState({ from: "", to: "", amount: "" });
   const add = useSaveAction(() => householdApi.addSettlement(form.from, form.to, Number(form.amount)), () => setForm({ from: "", to: "", amount: "" }));
   const remove = useSaveAction((id: number) => householdApi.removeSettlement(id));
@@ -47,7 +45,7 @@ function BalancesCard() {
       </div>
       {data.members.map((m) => (
         <div key={m.member} className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-3 text-sm">
-          <span className="flex items-center gap-3 text-[15px]"><Avatar name={m.member} /><strong className="font-semibold">{m.member}</strong></span>
+          <span className="flex items-center gap-3 text-[15px]"><Avatar name={m.member} photo={people?.find((p) => p.name === m.member)?.photo} /><strong className="font-semibold">{m.member}</strong></span>
           <span>Paid Rs {m.paid.toLocaleString()} · share Rs {m.share.toLocaleString()} · <strong className={m.balance < 0 ? "text-warn" : ""}>{m.balance >= 0 ? `is owed Rs ${m.balance.toLocaleString()}` : `owes Rs ${(-m.balance).toLocaleString()}`}</strong></span>
         </div>
       ))}
@@ -94,20 +92,20 @@ export function MembersPage({ user }: { user: Member }) {
   const remove = useSaveAction((id: number) => householdApi.removeMember(id));
   return (
     <>
-      <PageHeader title="Household" note="Everyone shares the same bills, budgets and lists. The owner decides who can see and change them." />
+      <PageHeader title="Members" note="Everyone shares the same bills, budgets and lists. The owner decides who can see and change them." />
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
       <Card label="Members" className="gap-3">
-        <h2 className={HEADING}>Members</h2>
+        <h2 className={HEADING}>Everyone here</h2>
         {data?.map((m) => (
           <div key={m.id} className="flex items-center justify-between gap-2 border-b border-line-soft pb-3 text-sm">
-            <span className="flex items-center gap-3 text-[15px]"><Avatar name={m.name} /><strong className="font-semibold">{m.name}</strong>{m.isOwner && <Badge tone="neutral">Owner</Badge>}</span>
-            {user.isOwner && !m.isOwner && <button type="button" disabled={remove.busy} onClick={() => { if (window.confirm(`Remove ${m.name} from the household?`)) remove.run(m.id); }} className={BUTTON}>Remove</button>}
+            <span className="flex items-center gap-3 text-[15px]"><Avatar name={m.name} photo={m.photo} /><strong className="font-semibold">{m.name}</strong>{m.isOwner && <Badge tone="neutral">Owner</Badge>}</span>
+            {user.isOwner && !m.isOwner && <button type="button" disabled={remove.busy} onClick={() => { if (window.confirm(`Remove ${m.name} from the organization?`)) remove.run(m.id); }} className={BUTTON}>Remove</button>}
           </div>
         ))}
-        {user.isOwner && data?.map((m) => <WhatsAppLink key={m.id} member={m} />)}
+        {user.isOwner && data?.map((m) => <WhatsAppLink key={`${m.id}|${m.whatsAppNumber}`} member={m} />)}
         {user.isOwner && (
           <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); add.run(undefined); }}>
-            <label className={LABEL}>Name<input required autoComplete="off" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} /></label>
+            <label className={LABEL}>Name<input required data-capitalise autoComplete="off" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={INPUT} /></label>
             <label className={LABEL}>Password<input required type="password" minLength={8} autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={INPUT} /></label>
             <button type="submit" disabled={add.busy} className={PRIMARY}>Add member</button>
           </form>
@@ -117,7 +115,7 @@ export function MembersPage({ user }: { user: Member }) {
       <div className="flex min-w-0 flex-col gap-5">
         {user.isOwner && <AccessCard />}
         {user.isOwner && <JoinCard />}
-        {user.access.expenses >= VIEW && <BalancesCard />}
+        {user.access.expenses >= VIEW && has(user, "whoOwesWhom") && <BalancesCard />}
       </div>
       </div>
     </>

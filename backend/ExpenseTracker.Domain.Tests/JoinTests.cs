@@ -9,14 +9,14 @@ public class JoinTests
     [Fact]
     public void An_invitation_accepts_only_its_own_token_until_it_expires()
     {
-        var token = Invite.NewToken();
+        var token = LinkToken.New();
         var invite = new Invite(" someone@example.com ", token, Now);
 
         Assert.Equal("someone@example.com", invite.Email);
         Assert.DoesNotContain(token, invite.TokenHash);
         Assert.True(invite.Accepts(token, Now.AddDays(Invite.DaysOpen).AddSeconds(-1)));
         Assert.False(invite.Accepts(token, Now.AddDays(Invite.DaysOpen)));
-        Assert.False(invite.Accepts(Invite.NewToken(), Now));
+        Assert.False(invite.Accepts(LinkToken.New(), Now));
         Assert.False(invite.Accepts(invite.TokenHash, Now));
         Assert.False(invite.Accepts(null, Now));
     }
@@ -29,7 +29,7 @@ public class JoinTests
     [InlineData("a@example.com, b@example.com")]
     [InlineData("a@example.com\r\nBcc: b@example.com")]
     public void An_invitation_needs_one_plain_email_address(string? email) =>
-        Assert.Throws<DomainException>(() => new Invite(email, Invite.NewToken(), Now));
+        Assert.Throws<DomainException>(() => new Invite(email, LinkToken.New(), Now));
 
     [Fact]
     public void A_request_to_join_needs_a_name()

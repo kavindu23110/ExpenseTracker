@@ -1,3 +1,5 @@
+import type { BillRecord, BillStatus } from "@/features/organization/types";
+
 /** One line on a bill. */
 export interface BillItem {
   name: string;
@@ -33,6 +35,10 @@ export interface BillRow {
   date: string;
   amount: number;
   itemCount: number;
+  /** Only an organization's bills can wait or be rejected. */
+  status: BillStatus;
+  /** What still has to be paid to the supplier. */
+  unpaid: number;
 }
 
 /** A bill with everything the detail panel shows. */
@@ -58,6 +64,8 @@ export interface BillDetail {
   items: BillItem[];
   charges: BillCharge[];
   paidBy: string | null;
+  /** Null in the household. */
+  record: BillRecord | null;
 }
 
 /** A scanned bill waiting to be checked. */
@@ -152,6 +160,11 @@ export interface Filters {
   lang: string;
   source: string;
   category: string;
+  /** Only organizations can filter by these. */
+  paidFrom: string;
+  status: string;
+  project: string;
+  enteredBy: string;
 }
 
-export const NO_FILTERS: Filters = { q: "", period: "all", from: "", to: "", shop: "", lang: "", source: "", category: "" };
+export const NO_FILTERS: Filters = { q: "", period: "all", from: "", to: "", shop: "", lang: "", source: "", category: "", paidFrom: "", status: "", project: "", enteredBy: "" };

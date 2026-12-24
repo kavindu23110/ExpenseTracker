@@ -42,7 +42,7 @@ export function Combobox<T extends ComboboxOption>({ id, label, listLabel, place
   };
   return (
     <div className={`relative min-w-0 ${className}`}>
-      <TextField id={id} label={label} required role="combobox" aria-expanded={open} aria-controls={`${id}-options`} aria-autocomplete="list" aria-activedescendant={open && active >= 0 ? `${id}-option-${active}` : undefined} autoComplete="off" placeholder={placeholder} value={value} onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={close} onKeyDown={onKeyDown} onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1); }} className="[&_input]:pr-10" />
+      <TextField id={id} label={label} required data-capitalise role="combobox" aria-expanded={open} aria-controls={`${id}-options`} aria-autocomplete="list" aria-activedescendant={open && active >= 0 ? `${id}-option-${active}` : undefined} autoComplete="off" placeholder={placeholder} value={value} onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={close} onKeyDown={onKeyDown} onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1); }} className="[&_input]:pr-10" />
       <ChevronDown size={18} aria-hidden className="pointer-events-none absolute right-3 bottom-[13px] text-muted" />
       {open && (
         <ul id={`${id}-options`} role="listbox" aria-label={listLabel} className="absolute top-full z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-[10px] border border-line bg-white shadow-lg">

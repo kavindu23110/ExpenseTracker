@@ -8,34 +8,22 @@ namespace ExpenseTracker.Infrastructure.Persistence;
 /// store an Id foreign key; this map translates between the two.
 /// </summary>
 /// <remarks>
-/// EF Core builds a value converter once per model, so the maps are process-wide. A map loads from the
+/// EF Core builds a value converter once per model, so the maps last as long as the app, one set per
+/// organization (<see cref="NameRegistries"/>). A map loads from the
 /// database on first use, reloads whenever a name or Id is unknown (another copy of the app may have
 /// added one), and is updated straight away when this app saves a change to its table.
 /// </remarks>
 public sealed class NameRegistry
 {
-    public static readonly NameRegistry Categories = new("Categories", "Name", StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Shop names; ones that differ only in capitals are separate until the user merges them.</summary>
-    public static readonly NameRegistry Shops = new("Shops", "Name", StringComparer.Ordinal);
-
-    /// <summary>Item keys, as made by ItemTotals.KeyOf.</summary>
-    public static readonly NameRegistry Items = new("Items", "[Key]", StringComparer.Ordinal);
-
-    public static readonly NameRegistry MarketPrices = new("MarketPrices", "[Key]", StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Members, read with removed ones first so a name reused by a new member means the new one.</summary>
-    public static readonly NameRegistry Members = new("Users", "Name", StringComparer.OrdinalIgnoreCase, "IsRemoved DESC, Id");
-
-    private static string? connectionString;
-
+    private readonly string? connectionString;
     private readonly Lock gate = new();
     private readonly string table, column, order;
     private Dictionary<string, int> ids;
     private Dictionary<int, string> names = [];
 
-    private NameRegistry(string table, string column, StringComparer comparer, string order = "Id")
+    public NameRegistry(string? connectionString, string table, string column, StringComparer comparer, string order = "Id")
     {
+        this.connectionString = connectionString;
         (this.table, this.column, this.order) = (table, column, order);
         ids = new(comparer);
         Converter = new ValueConverter<string, int>(name => IdOf(name), id => NameOf(id));
@@ -43,9 +31,6 @@ public sealed class NameRegistry
 
     /// <summary>Stores a name as its Id.</summary>
     public ValueConverter Converter { get; }
-
-    /// <summary>Sets the database the maps are read from.</summary>
-    public static void UseDatabase(string? connection) => connectionString = connection;
 
     /// <summary>The Id of a name; throws when it is not in the table.</summary>
     public int IdOf(string name) => Knows(name, out var id) ? id : throw new InvalidOperationException($"'{name}' is not in the {table} table.");
@@ -126,4 +111,21 @@ public sealed class NameRegistry
     {
         lock (gate) return ids.TryGetValue(name.Trim(), out id);
     }
+}
+
+/// <summary>Every name map of one organization's database.</summary>
+public sealed class NameRegistries(string? connectionString)
+{
+    public NameRegistry Categories { get; } = new(connectionString, "Categories", "Name", StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Shop names; ones that differ only in capitals are separate until the user merges them.</summary>
+    public NameRegistry Shops { get; } = new(connectionString, "Shops", "Name", StringComparer.Ordinal);
+
+    /// <summary>Item keys, as made by ItemTotals.KeyOf.</summary>
+    public NameRegistry Items { get; } = new(connectionString, "Items", "[Key]", StringComparer.Ordinal);
+
+    public NameRegistry MarketPrices { get; } = new(connectionString, "MarketPrices", "[Key]", StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Members, read with removed ones first so a name reused by a new member means the new one.</summary>
+    public NameRegistry Members { get; } = new(connectionString, "Users", "Name", StringComparer.OrdinalIgnoreCase, "IsRemoved DESC, Id");
 }

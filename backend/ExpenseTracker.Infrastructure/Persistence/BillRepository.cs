@@ -9,14 +9,30 @@ namespace ExpenseTracker.Infrastructure.Persistence;
 public sealed class BillRepository(AppDbContext db) : IBillRepository
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Bill>> GetAllAsync(CancellationToken ct) =>
-        await db.Bills.AsNoTracking().AsSplitQuery()
+    public Task<IReadOnlyList<Bill>> GetAllAsync(CancellationToken ct) => ListAsync(db.Bills.Where(b => b.DeletedOn == null && b.Status == BillStatus.Counted), ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Bill>> GetRecordsAsync(CancellationToken ct) => ListAsync(db.Bills.Where(b => b.DeletedOn == null), ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Bill>> GetDeletedAsync(CancellationToken ct) => ListAsync(db.Bills.Where(b => b.DeletedOn != null), ct);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<BillChange>> GetChangesAsync(int billId, CancellationToken ct) =>
+        await db.BillChanges.AsNoTracking().Where(c => c.BillId == billId).OrderBy(c => c.Id).ToListAsync(ct);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AttachmentInfo>> GetAttachmentsAsync(CancellationToken ct) =>
+        await db.Attachments.AsNoTracking().OrderBy(a => a.Id).Select(a => new AttachmentInfo(a.Id, a.BillId, a.SubscriptionId, a.FileName, a.ContentType, a.By)).ToListAsync(ct);
+
+    private static async Task<IReadOnlyList<Bill>> ListAsync(IQueryable<Bill> bills, CancellationToken ct) =>
+        await bills.AsNoTracking().AsSplitQuery()
             .OrderByDescending(b => b.Date).ThenByDescending(b => b.Time).ThenByDescending(b => b.Id)
             .ToListAsync(ct);
 
     /// <inheritdoc />
     public Task<Bill?> FindAsync(int id, CancellationToken ct) =>
-        db.Bills.AsNoTracking().AsSplitQuery().FirstOrDefaultAsync(b => b.Id == id, ct);
+        db.Bills.AsNoTracking().AsSplitQuery().FirstOrDefaultAsync(b => b.Id == id && b.DeletedOn == null, ct);
 
     /// <inheritdoc />
     public Task<BillFile?> FindFileAsync(int billId, CancellationToken ct) =>
@@ -37,7 +53,7 @@ public sealed class BillRepository(AppDbContext db) : IBillRepository
     /// <inheritdoc />
     public async Task<bool> UpdateAsync(int id, Action<Bill> change, CancellationToken ct)
     {
-        var bill = await db.Bills.FirstOrDefaultAsync(b => b.Id == id, ct);
+        var bill = await db.Bills.FirstOrDefaultAsync(b => b.Id == id && b.DeletedOn == null, ct);
         if (bill is null) return false;
         change(bill);
         await db.SaveChangesAsync(ct);
@@ -57,7 +73,7 @@ public sealed class BillRepository(AppDbContext db) : IBillRepository
     /// <inheritdoc />
     public async Task<bool> ChangeCategoryAsync(int id, string category, CancellationToken ct)
     {
-        var bill = await db.Bills.FirstOrDefaultAsync(b => b.Id == id, ct);
+        var bill = await db.Bills.FirstOrDefaultAsync(b => b.Id == id && b.DeletedOn == null, ct);
         if (bill is null) return false;
         bill.ChangeCategory(category);
         await RememberAsync(bill.Merchant, category, ct);

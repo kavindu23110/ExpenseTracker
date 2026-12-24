@@ -69,7 +69,7 @@ export function coloursOf({ main, highlight }: { main: string; highlight: string
   return colours;
 }
 
-/** Fills in what a member has not chosen from the household's colours, then the app's own. */
+/** Fills in what a member has not chosen from the organization's colours, then the app's own. */
 export const resolveTheme = (own: Theme | undefined, household: Theme | undefined) => ({
   main: own?.main ?? household?.main ?? DEFAULT_THEME.main,
   highlight: own?.highlight ?? household?.highlight ?? DEFAULT_THEME.highlight,

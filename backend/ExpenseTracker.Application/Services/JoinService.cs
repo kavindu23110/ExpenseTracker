@@ -53,14 +53,13 @@ public sealed class JoinService(IStore<JoinRequest> requests, IStore<Invite> inv
     /// <summary>Emails an invitation, replacing any earlier one to the same address.</summary>
     public async Task InviteAsync(InviteRequest r, string from, CancellationToken ct)
     {
-        if (!Uri.TryCreate(r.Site, UriKind.Absolute, out var site) || (site.Scheme != Uri.UriSchemeHttp && site.Scheme != Uri.UriSchemeHttps)) throw new DomainException("The site's address could not be read.");
-        var token = Invite.NewToken();
+        await auth.RequireRoomAsync(ct);
+        var token = LinkToken.New();
         var invite = new Invite(r.Email, token, clock.GetUtcNow());
-        // The token goes after the #, so browsers never send it to a server or proxy log.
-        var link = $"{site.GetLeftPart(UriPartial.Authority)}/#join={token}";
+        var link = await email.LinkAsync("join", token, ct);
         var app = (await branding.GetAsync(ct)).Name;
         await email.SendAsync(invite.Email, $"{from} invited you to {app}", $"""
-            {from} invited you to {app}, to share their household's bills, budgets and shopping list.
+            {from} invited you to {app}, to share bills, budgets and a shopping list.
 
             Create your account here:
             {link}
@@ -96,7 +95,7 @@ public sealed class JoinService(IStore<JoinRequest> requests, IStore<Invite> inv
             ?? throw new DomainException("This invitation has expired or was already used. Ask for a new one.");
         // Saved together with the new member.
         invites.Remove(invite);
-        return await auth.AddMemberAsync(new CredentialsRequest(r.Name, r.Password), ct);
+        return await auth.AddInvitedAsync(new CredentialsRequest(r.Name, r.Password), invite.Email, ct);
     }
 
     private static bool SameName(string a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

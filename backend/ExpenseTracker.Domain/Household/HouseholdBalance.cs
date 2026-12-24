@@ -8,19 +8,19 @@ public sealed record MemberBalance(string Member, decimal Paid, decimal Share, d
 /// <summary>A payment that would even everyone up.</summary>
 public sealed record SuggestedPayment(string From, string To, decimal Amount);
 
-/// <summary>Works out who owes whom; bills with a payer are shared equally by all members.</summary>
+/// <summary>Works out who owes whom; bills with a payer are shared equally by all members, except what an organization's own money paid.</summary>
 public static class HouseholdBalance
 {
-    /// <summary>Each member's paid amount, share and balance after settlements.</summary>
-    public static IReadOnlyList<MemberBalance> Compute(IReadOnlyList<string> members, IEnumerable<Bill> bills, IEnumerable<Settlement> settlements)
+    /// <summary>Each member's paid amount, share and balance after settlements. An organization that pays members back leaves their own-money bills out.</summary>
+    public static IReadOnlyList<MemberBalance> Compute(IReadOnlyList<string> members, IEnumerable<Bill> bills, IEnumerable<Settlement> settlements, bool paysBack = false)
     {
         if (members.Count == 0) return [];
         var paidBills = bills.Where(b => b.PaidBy is not null && members.Contains(b.PaidBy, StringComparer.OrdinalIgnoreCase)).ToList();
-        var share = Money.Round(paidBills.Sum(b => b.Amount) / members.Count);
+        var share = Money.Round(paidBills.Sum(b => b.SharedAmount(paysBack)) / members.Count);
         var list = settlements.ToList();
         return members.Select(m =>
         {
-            var paid = paidBills.Where(b => Same(b.PaidBy!, m)).Sum(b => b.Amount);
+            var paid = paidBills.Where(b => Same(b.PaidBy!, m)).Sum(b => b.SharedAmount(paysBack));
             var sent = list.Where(s => Same(s.From, m)).Sum(s => s.Amount);
             var received = list.Where(s => Same(s.To, m)).Sum(s => s.Amount);
             return new MemberBalance(m, Money.Round(paid), share, Money.Round(paid - share + sent - received));

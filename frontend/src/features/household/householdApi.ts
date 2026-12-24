@@ -1,8 +1,9 @@
 import { ApiError } from "@/lib/api";
 import type { Theme } from "@/lib/theme";
-import type { Access, Alert, Balances, Branding, ChartDesign, ChartPoint, CustomChart, EmailSettings, Invite, JoinRequest, Member, Pantry, Planning, RecurringEdit, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
+import type { Access, Alert, Balances, Branding, ChartDesign, ChartPoint, CustomChart, EmailSettings, Feature, Invite, JoinRequest, Member, Pantry, Planning, RecurringEdit, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
 
-async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> {
+/** Calls a route; a failure carries the message to show. */
+export async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> {
   const file = body instanceof Blob;
   const res = await fetch(url, {
     method,
@@ -28,23 +29,33 @@ export const householdApi = {
   statistics: () => call<Statistics>("/api/statistics"),
   session: () => call<Session>("/api/auth/session"),
   setup: (name: string, password: string) => call<Member>("/api/auth/setup", "POST", { name, password }),
-  login: (name: string, password: string) => call<Member>("/api/auth/login", "POST", { name, password }),
+  login: (organization: string, name: string, password: string) => call<Member>("/api/auth/login", "POST", { organization, name, password }),
+  organizationExists: (name: string) => call<{ exists: boolean }>(`/api/organizations/exists?name=${encodeURIComponent(name)}`),
+  registerOrganization: (organization: string, name: string, password: string) => call<Member>("/api/organizations", "POST", { organization, name, password }),
   setAccess: (id: number, access: Access) => call<void>(`/api/auth/members/${id}/access`, "PUT", access),
+  setFeatures: (id: number, off: Feature[]) => call<void>(`/api/auth/members/${id}/features`, "PUT", { off }),
+  saveProfile: (profile: { name: string; whatsAppNumber: string; email: string; currentPassword: string }) => call<void>("/api/auth/profile", "PUT", profile),
+  savePhoto: (picture: Blob) => call<void>("/api/auth/profile/photo", "PUT", picture),
+  removePhoto: () => call<void>("/api/auth/profile/photo", "DELETE"),
+  leave: (password: string) => call<void>("/api/auth/leave", "POST", { password }),
+  forgotPassword: (organization: string, email: string) => call<void>("/api/auth/forgot", "POST", { organization, email }),
+  resetPassword: (token: string, password: string) => call<void>("/api/auth/reset", "POST", { token, password }),
+  changePassword: (current: string, next: string) => call<void>("/api/auth/password", "PUT", { current, new: next }),
   saveTheme: (theme: Theme) => call<void>("/api/auth/theme", "PUT", theme),
   branding: () => call<Branding>("/api/branding"),
   saveBranding: (name: string, theme: Theme) => call<void>("/api/branding", "PUT", { name, theme }),
   saveLogo: (picture: Blob) => call<void>("/api/branding/logo", "PUT", picture),
   removeLogo: () => call<void>("/api/branding/logo", "DELETE"),
-  register: (name: string, password: string) => call<void>("/api/auth/register", "POST", { name, password }),
+  register: (organization: string, name: string, password: string) => call<void>("/api/auth/register", "POST", { organization, name, password }),
   joinRequests: () => call<JoinRequest[]>("/api/auth/requests"),
   approveRequest: (id: number) => call<void>(`/api/auth/requests/${id}/approve`, "POST"),
   declineRequest: (id: number) => call<void>(`/api/auth/requests/${id}`, "DELETE"),
   invites: () => call<Invite[]>("/api/auth/invites"),
-  invite: (email: string) => call<void>("/api/auth/invites", "POST", { email, site: window.location.origin }),
+  invite: (email: string) => call<void>("/api/auth/invites", "POST", { email }),
   cancelInvite: (id: number) => call<void>(`/api/auth/invites/${id}`, "DELETE"),
   acceptInvite: (token: string, name: string, password: string) => call<Member>("/api/auth/invites/accept", "POST", { token, name, password }),
   emailSettings: () => call<EmailSettings>("/api/settings/email"),
-  saveEmailSettings: (settings: { host: string; port: number; address: string; password: string }) => call<void>("/api/settings/email", "PUT", settings),
+  saveEmailSettings: (settings: { host: string; port: number; address: string; password: string; site: string }) => call<void>("/api/settings/email", "PUT", settings),
   clearEmailSettings: () => call<void>("/api/settings/email", "DELETE"),
   testEmail: () => call<void>("/api/settings/email/test", "POST"),
   logout: () => call<void>("/api/auth/logout", "POST"),
@@ -59,7 +70,7 @@ export const householdApi = {
   addGoal: (name: string, target: number, dueDate: string) => call<void>("/api/goals", "POST", { name, target, dueDate }),
   addSaving: (id: number, amount: number) => call<void>(`/api/goals/${id}/savings`, "POST", { amount }),
   removeGoal: (id: number) => call<void>(`/api/goals/${id}`, "DELETE"),
-  addRecurring: (name: string, amount: number, dayOfMonth: number, category: string) => call<void>("/api/recurring", "POST", { name, amount, dayOfMonth, category }),
+  addRecurring: (name: string, amount: number, dayOfMonth: number, category: string, addsUnpaid = false) => call<void>("/api/recurring", "POST", { name, amount, dayOfMonth, category, addsUnpaid }),
   payRecurring: (id: number, amount: number) => call<void>(`/api/recurring/${id}/pay`, "POST", { amount }),
   editRecurring: (id: number, edit: RecurringEdit) => call<void>(`/api/recurring/${id}`, "PUT", edit),
   removeRecurring: (id: number) => call<void>(`/api/recurring/${id}`, "DELETE"),

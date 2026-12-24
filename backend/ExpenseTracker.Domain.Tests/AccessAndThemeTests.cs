@@ -26,6 +26,35 @@ public class AccessAndThemeTests
         Assert.Throws<DomainException>(() => new AppUser("Nimal", "hash", isOwner: false).ChangeAccess((AccessLevel)3, AccessLevel.View, AccessLevel.View));
     }
 
+    [Fact]
+    public void The_owner_can_turn_features_off_for_a_member()
+    {
+        var member = new AppUser("Nimal", "hash", isOwner: false);
+        Assert.True(member.Has(Feature.ScanBills));
+
+        member.TurnOff(FeatureNames.Parse(["scanBills", "pantry"]));
+
+        Assert.False(member.Has(Feature.ScanBills));
+        Assert.True(member.Has(Feature.Statistics));
+        Assert.Equal(["scanBills", "pantry"], FeatureNames.Of(member.FeaturesOff));
+        Assert.Throws<DomainException>(() => FeatureNames.Parse(["none"]));
+        Assert.Throws<DomainException>(() => FeatureNames.Parse(["3"]));
+        Assert.Throws<DomainException>(() => new AppUser("Owner", "hash", isOwner: true).TurnOff(Feature.Pantry));
+    }
+
+    [Fact]
+    public void Changing_a_password_ends_earlier_sessions_and_a_rename_does_not()
+    {
+        var member = new AppUser("Nimal", "hash", isOwner: false);
+        member.Rename(" Nimal P ");
+        Assert.Equal("Nimal P", member.Name);
+        Assert.Equal(0, member.SessionVersion);
+        Assert.Throws<DomainException>(() => member.Rename(" "));
+
+        member.ChangePassword("new hash");
+        Assert.Equal(1, member.SessionVersion);
+    }
+
     [Theory]
     [InlineData("red")]
     [InlineData("#12345")]
@@ -56,7 +85,7 @@ public class AccessAndThemeTests
         Assert.Equal("image/png", branding.LogoType);
         Assert.Throws<DomainException>(() => branding.ChangeLogo("%PDF-1.7"u8.ToArray()));
         Assert.Throws<DomainException>(() => branding.ChangeLogo("<svg onload='x'/>"u8.ToArray()));
-        Assert.Throws<DomainException>(() => branding.ChangeLogo([.. Png, .. new byte[Branding.MaxLogoBytes]]));
+        Assert.Throws<DomainException>(() => branding.ChangeLogo([.. Png, .. new byte[Picture.MaxBytes]]));
         branding.ChangeLogo(null);
         Assert.Null(branding.Logo);
     }

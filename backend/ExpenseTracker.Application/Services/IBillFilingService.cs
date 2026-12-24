@@ -18,6 +18,9 @@ public interface IBillFilingService
     /// <summary>Deletes a saved bill; false when there is no such bill.</summary>
     Task<bool> RemoveAsync(int id, CancellationToken ct);
 
+    /// <summary>Records money the shop gave back; false when there is no such bill.</summary>
+    Task<bool> RefundAsync(int id, RefundRequest request, CancellationToken ct);
+
     /// <summary>Returns one bill's details.</summary>
     Task<BillDetailDto?> GetAsync(int id, CancellationToken ct);
 

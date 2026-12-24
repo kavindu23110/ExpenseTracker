@@ -22,7 +22,6 @@ public sealed class Branding
 {
     public const int SingleId = 1;
     public const int MaxNameLength = 40;
-    public const int MaxLogoBytes = 1024 * 1024;
     public const string DefaultName = "Expense tracker";
 
     public int Id { get; private set; } = SingleId;
@@ -48,11 +47,8 @@ public sealed class Branding
     /// <summary>Sets the logo, or removes it when null.</summary>
     public void ChangeLogo(byte[]? logo)
     {
-        var type = logo is null ? null : Bills.BillFileType.Detect(logo);
-        if (logo is not null && (type is null || !type.StartsWith("image/", StringComparison.Ordinal))) throw new DomainException("Choose a JPG, PNG or WEBP picture.");
-        if (logo?.Length > MaxLogoBytes) throw new DomainException("Choose a picture smaller than 1 MB.");
+        LogoType = logo is null ? null : Picture.TypeOf(logo);
         Logo = logo;
-        LogoType = type;
         LogoVersion++;
     }
 }

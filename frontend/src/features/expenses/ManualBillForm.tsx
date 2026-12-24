@@ -3,18 +3,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { api } from "@/lib/api";
-import { money, money2 } from "@/lib/format";
+import { localToday, money, money2 } from "@/lib/format";
 import { householdApi } from "@/features/household/householdApi";
+import { NO_SOURCE, RecordFields } from "@/features/organization/RecordFields";
 import { ItemCategorySelect } from "./ItemCategorySelect";
 import { PaidBySelect } from "./PaidBySelect";
 import { ShopCombobox } from "./ShopCombobox";
 
 const EMPTY_LINE: { name: string; qty: string; unit: string; price: string; category: string | null } = { name: "", qty: "1", unit: "", price: "", category: null };
-
-const localToday = () => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
 
 const lineTotal = (l: typeof EMPTY_LINE) => (parseFloat(l.qty) || 0) * (parseFloat(l.price) || 0);
 
@@ -33,6 +29,7 @@ export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
   const [added, setAdded] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState<string | null>(null);
   const [paidBy, setPaidBy] = useState("");
+  const [source, setSource] = useState(NO_SOURCE);
   const addCategory = useMutation({
     mutationFn: (name: string) => householdApi.addCategory(name),
     onSuccess: (_, name) => {
@@ -49,7 +46,7 @@ export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
   const save = useMutation({
     mutationFn: () => {
       const items = lines.filter((l) => l.name.trim()).map((l) => ({ name: l.name.trim(), qty: parseFloat(l.qty), price: parseFloat(l.price), unit: l.unit.trim() || null, category: l.category }));
-      return api.saveBill({ lang: "en", merchant, date, amount, category, suggestedCategory: category, manual: true, items, charges: [], paidBy: paidBy || null }, null);
+      return api.saveBill({ lang: "en", merchant, date, amount, category, suggestedCategory: category, manual: true, items, charges: [], paidBy: paidBy || null, ...source }, null);
     },
     onSuccess: ({ id }) => onSaved(id, `Saved ${money(amount)} at ${merchant} under ${category}.`),
   });
@@ -65,12 +62,13 @@ export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
         <TextField id="m-date" label="Date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
         <SelectField id="m-category" label="Category" value={category} onChange={setCategory} options={[...categories, ...added.filter((c) => !categories.includes(c))].map((c) => ({ value: c, label: c }))} />
         <PaidBySelect id="m-paid-by" value={paidBy} onChange={setPaidBy} defaultToMe />
+        <RecordFields id="m" value={source} onChange={setSource} shop={merchant} date={date} total={amount} onRupees={lines.length === 1 ? (rupees) => setLine(0, { qty: "1", price: String(rupees) }) : undefined} />
       </div>
       {newCategory === null ? (
         <button type="button" onClick={() => { addCategory.reset(); setNewCategory(""); }} className="min-h-11 self-start rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">New category</button>
       ) : (
         <div className="flex flex-wrap items-end gap-2">
-          <TextField id="m-new-category" label="New category" maxLength={50} autoComplete="off" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} className="flex-[1_1_180px]" />
+          <TextField id="m-new-category" label="New category" data-capitalise maxLength={50} autoComplete="off" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} className="flex-[1_1_180px]" />
           <button type="button" disabled={!newCategory.trim() || addCategory.isPending} onClick={() => addCategory.mutate(newCategory.trim())} className="min-h-11 rounded-[10px] bg-accent px-4 text-sm font-bold text-white disabled:opacity-50">Add category</button>
           <button type="button" onClick={() => setNewCategory(null)} className="min-h-11 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">Cancel</button>
           {addCategory.isError && <p role="alert" className="w-full text-sm font-semibold text-warn">{addCategory.error.message}</p>}
@@ -80,7 +78,7 @@ export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
       {lines.map((l, i) => (
         <fieldset key={i} className="grid grid-cols-3 items-end gap-3 rounded-[10px] border border-line-soft bg-soft p-3 sm:grid-cols-[1fr_90px_90px_130px_auto]">
           <legend className="sr-only">Line {i + 1}</legend>
-          <TextField id={`m-name-${i}`} label="Item" required value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} className="col-span-3 sm:col-span-1" />
+          <TextField id={`m-name-${i}`} label="Item" required data-capitalise value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} className="col-span-3 sm:col-span-1" />
           <TextField id={`m-qty-${i}`} label="Qty" type="number" min="0.001" step="any" required mono value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
           <TextField id={`m-unit-${i}`} label="Unit" placeholder="kg" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })} />
           <TextField id={`m-price-${i}`} label="Price (Rs)" type="number" min="0" step="any" required mono value={l.price} onChange={(e) => setLine(i, { price: e.target.value })} />

@@ -2,6 +2,7 @@ using ExpenseTracker.Application.Ports;
 using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Bills;
 using ExpenseTracker.Domain.Household;
+using ExpenseTracker.Domain.Records;
 
 namespace ExpenseTracker.Application.Services;
 
@@ -18,13 +19,13 @@ public sealed record SeparateShopRequest(string? Name);
 public sealed record DifferentShopsRequest(IReadOnlyList<string>? Names);
 
 /// <summary>Merges shop names that mean the same shop, and separates them again.</summary>
-public sealed class ShopService(IStore<ShopAlias> aliases, IStore<ShopDifference> differences, IStore<Bill> bills, IBillRepository billHistory, IStore<CustomChart> charts)
+public sealed class ShopService(IStore<ShopAlias> aliases, IStore<ShopDifference> differences, IStore<Bill> bills, IBillRepository billHistory, IStore<CustomChart> charts, IStore<Supplier> suppliers, IStore<Subscription> subscriptions)
 {
     /// <summary>Every shop by name.</summary>
     public async Task<IReadOnlyList<ShopDto>> ListAsync(CancellationToken ct)
     {
         var known = await aliases.ListAsync(ct);
-        var byShop = (await billHistory.GetAllAsync(ct)).ToLookup(b => b.Merchant);
+        var byShop = (await billHistory.GetRecordsAsync(ct)).ToLookup(b => b.Merchant);
         return byShop.Select(g => g.Key).Union(known.Select(a => a.Into))
             .Order(StringComparer.OrdinalIgnoreCase)
             .Select(n => new ShopDto(n, byShop[n].Count(), byShop[n].Sum(b => b.Amount), known.Where(a => a.Into == n).Select(a => a.Name).Order(StringComparer.OrdinalIgnoreCase).ToList()))
@@ -57,6 +58,18 @@ public sealed class ShopService(IStore<ShopAlias> aliases, IStore<ShopDifference
 
         foreach (var bill in all.Where(b => names.Any(n => ShopAlias.Same(n, b.Merchant)))) bill.MergeShop(into);
         foreach (var chart in (await charts.ListAsync(ct)).Where(c => names.Any(n => ShopAlias.Same(n, c.Shop)))) chart.FollowShop(into);
+        foreach (var subscription in (await subscriptions.ListAsync(ct)).Where(s => names.Any(n => ShopAlias.Same(n, s.Supplier)))) subscription.FollowSupplier(into);
+        var details = await suppliers.ListAsync(ct);
+        var kept = details.FirstOrDefault(s => s.Shop == into);
+        foreach (var supplier in details.Where(s => s.Shop != into && names.Any(n => ShopAlias.Same(n, s.Shop))))
+        {
+            if (kept is null) (kept = supplier).Follow(into);
+            else
+            {
+                kept.FillFrom(supplier);
+                suppliers.Remove(supplier);
+            }
+        }
         await aliases.SaveAsync(ct);
     }
 

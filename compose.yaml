@@ -8,7 +8,8 @@ services:
       # The SQL Server installed on this machine.
       ConnectionStrings__Default: Server=host.docker.internal,1433;Database=ExpenseTracker;User ID=expense_app;Password=${SQL_PASSWORD:?Set SQL_PASSWORD in .env};TrustServerCertificate=True
       Database__ApplyMigrationsOnStartup: "true"
-      Claude__UseCli: "true"
+      # Reads scanned bills. Without a key scanning is off, and bills are entered by hand.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       Auth__SecureCookie: "false"
       # Optional: leave these out of .env to keep the WhatsApp number switched off.
       WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
@@ -23,8 +24,6 @@ services:
       Superset__DashboardId: ${SUPERSET_DASHBOARD_ID:-}
     extra_hosts:
       - host.docker.internal:host-gateway
-    volumes:
-      - claude-signin:/home/app/.claude
 
   web:
     build:
@@ -65,5 +64,4 @@ networks:
     name: ddoc-hosted_ddoc-hosted
 
 volumes:
-  claude-signin:
   superset-home:

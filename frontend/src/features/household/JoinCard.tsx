@@ -50,7 +50,7 @@ export function JoinCard() {
       {account && !account.configured && (
         <div className="flex flex-wrap items-center gap-3 text-sm text-ink-2">
           <span>First choose the email account to send from.</span>
-          <button type="button" onClick={() => goTo("settings")} className={BUTTON}>Set up email</button>
+          <button type="button" onClick={() => goTo("settings/email")} className={BUTTON}>Set up email</button>
         </div>
       )}
       {sentTo && <p role="status" className="text-sm font-semibold text-good">Invitation sent to {sentTo}.</p>}

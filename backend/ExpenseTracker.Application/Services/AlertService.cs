@@ -9,6 +9,11 @@ namespace ExpenseTracker.Application.Services;
 /// <summary>Budgets running out, bills due and food about to expire, in the app and as a daily WhatsApp message.</summary>
 public sealed class AlertService(
     PlanningService planning,
+    PettyCashService cash,
+    SupplierBillService suppliers,
+    SubscriptionService subscriptions,
+    RecordListService lists,
+    PlanLimits limits,
     IStore<PantryItem> pantry,
     IStore<AppUser> users,
     IStore<AlertDigest> digests,
@@ -33,6 +38,11 @@ public sealed class AlertService(
         var soon = today.Today.AddDays(PantryService.ExpirySoonDays);
         foreach (var p in (await pantry.ListAsync(ct)).Where(p => p.ExpiresBy(soon)).OrderBy(p => p.Expiry))
             alerts.Add(new("expiry", p.Expiry < today.Today ? $"{p.Name} expired on {p.Expiry:yyyy-MM-dd}." : $"{p.Name} expires on {p.Expiry:yyyy-MM-dd}."));
+        foreach (var (text, holder) in await cash.LowAsync(ct)) alerts.Add(new("cash", text, holder));
+        foreach (var text in await suppliers.DueAsync(ct)) alerts.Add(new("supplier", text));
+        foreach (var (text, responsible) in await subscriptions.ComingUpAsync(ct)) alerts.Add(new("subscription", text, responsible));
+        foreach (var text in await lists.BudgetsRunningOutAsync(ct)) alerts.Add(new("project", text));
+        if (await limits.NewsAsync(ct) is { } news) alerts.Add(new("plan", news));
         return alerts;
     }
 
@@ -41,7 +51,14 @@ public sealed class AlertService(
         await users.FindAsync(memberId, ct) is { } member ? VisibleTo(member, await GetAsync(ct)) : [];
 
     private static List<AlertDto> VisibleTo(AppUser member, IReadOnlyList<AlertDto> alerts) =>
-        alerts.Where(a => member.AccessTo(a.Kind == "expiry" ? AppArea.Shopping : AppArea.Budgets) >= AccessLevel.View).ToList();
+        !member.Has(Feature.Reminders) ? [] : alerts.Where(a => a.Kind switch
+        {
+            "expiry" => member.AccessTo(AppArea.Shopping) >= AccessLevel.View && member.Has(Feature.Pantry),
+            "cash" or "subscription" => member.IsOwner || string.Equals(a.Holder, member.Name, StringComparison.OrdinalIgnoreCase),
+            "plan" => member.IsOwner,
+            "supplier" or "project" => member.AccessTo(AppArea.Expenses) >= AccessLevel.View,
+            _ => member.AccessTo(AppArea.Budgets) >= AccessLevel.View,
+        }).ToList();
 
     /// <summary>Sends today's alerts once to every member with a linked number, after the morning hour.</summary>
     public async Task SendDailyAsync(int localHour, CancellationToken ct)

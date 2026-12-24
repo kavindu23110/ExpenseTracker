@@ -1,5 +1,5 @@
 import { expect, test as setup } from "@playwright/test";
-import { OWNER } from "./helpers";
+import { OWNER, OWNER_SESSION } from "./helpers";
 
 // The test database starts empty, so the first visitor creates the owner account.
 setup("create the owner account", async ({ page }) => {
@@ -10,5 +10,5 @@ setup("create the owner account", async ({ page }) => {
   await page.getByLabel("Password").fill(OWNER.password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("navigation", { name: "Main" }).first()).toBeVisible();
-  await page.context().storageState({ path: "e2e/.auth/owner.json" });
+  await page.context().storageState({ path: OWNER_SESSION });
 });

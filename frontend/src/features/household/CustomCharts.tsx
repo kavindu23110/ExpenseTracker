@@ -160,7 +160,7 @@ function Builder({ initial, id, onDone }: { initial: ChartDesign; id: number | n
   const groups = d.measure === "qty" ? GROUPS.filter(([k]) => k === "item") : GROUPS;
   return (
     <form className="flex flex-col gap-4 rounded-[10px] border border-line-soft bg-soft p-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <label className={LABEL}>Title<input required maxLength={80} placeholder="Groceries by shop" value={d.title} onChange={(e) => set({ title: e.target.value })} className={INPUT} /></label>
+      <label className={LABEL}>Title<input required data-capitalise maxLength={80} placeholder="Groceries by shop" value={d.title} onChange={(e) => set({ title: e.target.value })} className={INPUT} /></label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Select label="Measure" value={d.measure} options={MEASURES} onChange={(v) => set({ measure: v })} />
         <Select label="Group by" value={d.groupBy} options={groups} onChange={(v) => set({ groupBy: v })} />
@@ -210,7 +210,7 @@ function SavedChart({ chart }: { chart: CustomChart }) {
   );
 }
 
-/** Charts the household designs for itself. */
+/** Charts the organization designs for itself. */
 export function CustomCharts() {
   const { data } = useQuery({ queryKey: ["charts"], queryFn: householdApi.charts });
   const [adding, setAdding] = useState(false);
@@ -220,7 +220,7 @@ export function CustomCharts() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className={HEADING}>My charts</h2>
-          <p className="text-[13px] text-muted">Make your own statistics. Everyone in the household sees saved charts, and they update as bills come in.</p>
+          <p className="text-[13px] text-muted">Make your own statistics. Every member sees saved charts, and they update as bills come in.</p>
         </div>
         {canEdit && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}>New chart</button>}
       </div>

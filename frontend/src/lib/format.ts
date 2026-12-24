@@ -15,6 +15,15 @@ export function shortDate(iso: string) {
   return `${parseInt(d, 10)} ${MONTHS[parseInt(m, 10) - 1] ?? ""}`;
 }
 
+/** Formats an ISO date as "3 Nov 2026". */
+export const longDate = (iso: string) => `${shortDate(iso)} ${iso.slice(0, 4)}`;
+
+/** Today's date where the person is, as an ISO date. */
+export function localToday() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 /** Formats an ISO date as "Today", "Yesterday" or "Thu, 3 Nov 2026". */
 export function dayLabel(iso: string, today: string) {
   const date = new Date(`${iso}T00:00:00`);

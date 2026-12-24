@@ -13,7 +13,7 @@ import { money2, shortDate } from "@/lib/format";
 import { NO_FILTERS } from "@/lib/types";
 import { householdApi } from "./householdApi";
 
-/** What each product has cost across the household's own bills. */
+/** What each product has cost across the organization's own bills. */
 function OwnPrices() {
   const { data, isError } = useQuery({ queryKey: ["prices"], queryFn: householdApi.prices });
   const pages = usePages(data ?? [], { size: 9 });
@@ -76,7 +76,7 @@ function MarketPrices() {
   );
 }
 
-/** The household's own prices over time, and how they compare with the market. */
+/** The organization's own prices over time, and how they compare with the market. */
 export function PricesPage() {
   const [view, setView] = useState("own");
   return (

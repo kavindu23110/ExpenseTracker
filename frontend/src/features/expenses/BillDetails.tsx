@@ -4,7 +4,10 @@ import { useId, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { SelectField } from "@/components/ui/Field";
-import { useAccess } from "@/features/household/useAccess";
+import { useAccess, useFeature } from "@/features/household/useAccess";
+import { BillDecision, BillHistory } from "@/features/organization/BillRecordInfo";
+import { PAID_FROM, useProjects } from "@/features/organization/RecordFields";
+import { BillRecordPanel } from "@/features/records/BillRecordPanel";
 import { api } from "@/lib/api";
 import { money2, num2, qtyLabel, shortDate } from "@/lib/format";
 import { BillEditForm } from "./BillEditForm";
@@ -40,7 +43,9 @@ function CategoryPicker({ id, value, categories }: { id: number; value: string; 
 export function BillDetails({ id, categories, onClose }: { id: number; categories: string[]; onClose: () => void }) {
   const { data: b, isError } = useQuery({ queryKey: ["bill", id], queryFn: () => api.bill(id) });
   const [editing, setEditing] = useState(false);
+  const projects = useProjects();
   const { canEdit } = useAccess("expenses");
+  const canDelete = useFeature("deleteBills") && canEdit;
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: () => api.deleteBill(id),
@@ -65,18 +70,30 @@ export function BillDetails({ id, categories, onClose }: { id: number; categorie
         </div>
         <span className="flex flex-none gap-2">
           {canEdit && <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Edit</button>}
-          {canEdit && <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the bill from ${b.merchant} on ${shortDate(b.date)}? This can't be undone.`)) remove.mutate(); }} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold text-warn">Delete</button>}
+          {canDelete && <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the bill from ${b.merchant} on ${shortDate(b.date)}? ${b.record ? "The owner can restore it." : "This can't be undone."}`)) remove.mutate(); }} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold text-warn">Delete</button>}
           <button type="button" onClick={onClose} aria-label="Close bill details" className="flex size-11 flex-none items-center justify-center rounded-[10px] border border-line bg-white text-ink-2"><X size={18} aria-hidden /></button>
         </span>
       </div>
 
       {remove.isError && <p role="alert" className="text-sm font-semibold text-warn">{remove.error.message}</p>}
 
+      {b.record && <BillDecision bill={b} record={b.record} />}
+      {b.record && <BillRecordPanel bill={b} record={b.record} canEdit={canEdit} />}
+
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <Fact label="Bill no." mono>{b.billNo ?? "—"}</Fact>
         <Fact label="Date & time">{shortDate(b.date)} {b.date.slice(0, 4)}{b.time ? `, ${b.time}` : ""}</Fact>
         <Fact label="Paid with">{b.payment ?? "—"}</Fact>
         <Fact label="Paid by">{b.paidBy ?? "—"}</Fact>
+        {b.record?.paidFrom && <Fact label="Paid from">{b.record.cashBox ?? PAID_FROM[b.record.paidFrom]}{b.record.advanceId && " (advance)"}</Fact>}
+        {b.record?.voucherNo && <Fact label="Voucher no." mono>{b.record.voucherNo}</Fact>}
+        {b.record?.recipient && <Fact label="Paid to">{b.record.recipient}</Fact>}
+        {b.record?.note && <Fact label={b.record.paidFrom === "pettyCash" ? "Purpose" : "Note"}>{b.record.note}</Fact>}
+        {b.record?.extra.tax != null && <Fact label="Tax in the total">{money2(b.record.extra.tax)}</Fact>}
+        {b.record?.extra.projectId && <Fact label="Project">{projects?.find((p) => p.id === b.record?.extra.projectId)?.name ?? "—"}</Fact>}
+        {b.record?.extra.accountCode && <Fact label="Account code" mono>{b.record.extra.accountCode}</Fact>}
+        {b.record?.extra.currency && <Fact label="Original amount">{b.record.extra.currency} {num2(b.record.extra.foreignAmount ?? 0)} at {b.record.extra.rate}</Fact>}
+        {b.record && <Fact label="Entered by">{b.record.enteredBy ?? "Not recorded"}</Fact>}
         {canEdit ? <CategoryPicker id={b.id} value={b.category} categories={categories} /> : <Fact label="Category">{b.category}</Fact>}
       </dl>
 
@@ -127,6 +144,7 @@ export function BillDetails({ id, categories, onClose }: { id: number; categorie
         )}
         {b.fileContentType === "application/pdf" && <a href={fileUrl} target="_blank" rel="noreferrer" className="font-semibold">Open the original PDF</a>}
       </div>
+      {b.record && <BillHistory id={b.id} />}
     </Card>
   );
 }

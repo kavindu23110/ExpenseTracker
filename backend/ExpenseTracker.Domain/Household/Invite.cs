@@ -1,6 +1,4 @@
 using System.Net.Mail;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace ExpenseTracker.Domain.Household;
 
@@ -16,7 +14,7 @@ public sealed class Invite
     public Invite(string? email, string token, DateTimeOffset now)
     {
         Email = CleanEmail(email);
-        TokenHash = HashOf(token);
+        TokenHash = LinkToken.HashOf(token);
         ExpiresOn = now.AddDays(DaysOpen);
     }
 
@@ -25,11 +23,8 @@ public sealed class Invite
     public string TokenHash { get; private set; }
     public DateTimeOffset ExpiresOn { get; private set; }
 
-    /// <summary>Makes an unguessable token for a link.</summary>
-    public static string NewToken() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-
     /// <summary>True when the token is this invitation's and it has not run out.</summary>
-    public bool Accepts(string? token, DateTimeOffset now) => !string.IsNullOrEmpty(token) && now < ExpiresOn && HashOf(token) == TokenHash;
+    public bool Accepts(string? token, DateTimeOffset now) => LinkToken.Matches(token, TokenHash, ExpiresOn, now);
 
     /// <summary>Checks an email address and trims it.</summary>
     public static string CleanEmail(string? email)
@@ -38,11 +33,9 @@ public sealed class Invite
         if (text.Length > MaxEmailLength || !MailAddress.TryCreate(text, out var address) || address.Address != text) throw new DomainException("Enter a valid email address.");
         return text;
     }
-
-    private static string HashOf(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }
 
-/// <summary>The email account invitations are sent from; the single row holds a protected password.</summary>
+/// <summary>The account emails are sent from; the single row holds a protected password.</summary>
 public sealed class EmailConfig
 {
     public const int SingleId = 1;
@@ -52,4 +45,14 @@ public sealed class EmailConfig
     public int Port { get; set; }
     public string Address { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
+
+    /// <summary>Where links in emails open the app. Never taken from a visitor, who could point a link at a fake site.</summary>
+    public string SiteAddress { get; private set; } = string.Empty;
+
+    /// <summary>Sets where links open, keeping only the site itself.</summary>
+    public void ChangeSite(string? address)
+    {
+        if (!Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var site) || (site.Scheme != Uri.UriSchemeHttp && site.Scheme != Uri.UriSchemeHttps)) throw new DomainException("Enter the site's address, such as http://172.30.0.50:3000.");
+        SiteAddress = site.GetLeftPart(UriPartial.Authority);
+    }
 }

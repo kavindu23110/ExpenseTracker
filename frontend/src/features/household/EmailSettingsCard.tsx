@@ -7,7 +7,7 @@ import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
 import { useSaveAction } from "./useSaveAction";
 
 function EmailForm({ saved }: { saved: EmailSettings }) {
-  const [form, setForm] = useState({ host: saved.host ?? "smtp.gmail.com", port: String(saved.port ?? 587), address: saved.address ?? "", password: "" });
+  const [form, setForm] = useState({ host: saved.host ?? "smtp.gmail.com", port: String(saved.port ?? 587), address: saved.address ?? "", password: "", site: saved.site || window.location.origin });
   const [note, setNote] = useState("");
   const save = useSaveAction(() => householdApi.saveEmailSettings({ ...form, port: Number(form.port) }), () => { setForm((f) => ({ ...f, password: "" })); setNote("Email account saved."); });
   const clear = useSaveAction(() => householdApi.clearEmailSettings(), () => setNote("Email account removed."));
@@ -29,13 +29,15 @@ function EmailForm({ saved }: { saved: EmailSettings }) {
           <label className={LABEL}>Mail server<input required autoComplete="off" {...field("host")} /></label>
           <label className={LABEL}>Port<input required type="number" min="1" max="65535" {...field("port")} /></label>
         </div>
+        <label className={LABEL}>Site address<input required type="url" autoComplete="off" {...field("site")} /></label>
+        <p className="text-[13px] text-muted">Links in emails open this address, so it must be one that everyone can reach.</p>
         <p className="text-sm text-ink-2">For Gmail, use an app password from your Google account&apos;s security page, not your normal password.</p>
         <button type="submit" disabled={busy} className={`${PRIMARY} self-start`}>{save.busy ? "Saving…" : "Save email account"}</button>
       </form>
       {saved.configured && (
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => start(test)} className={BUTTON}>{test.busy ? "Sending…" : "Send test email"}</button>
-          <button type="button" disabled={busy} onClick={() => { if (window.confirm("Remove the email account? You will not be able to send invitations.")) start(clear); }} className={BUTTON}>Remove email account</button>
+          <button type="button" disabled={busy} onClick={() => { if (window.confirm("Remove the email account? Invitations and forgotten password links can no longer be sent.")) start(clear); }} className={BUTTON}>Remove email account</button>
         </div>
       )}
       {note && <p role="status" className="text-sm font-semibold text-good">{note}</p>}
@@ -44,13 +46,13 @@ function EmailForm({ saved }: { saved: EmailSettings }) {
   );
 }
 
-/** Lets the owner choose the email account that invitations are sent from. */
+/** Lets the owner choose the account that emails are sent from. */
 export function EmailSettingsCard() {
   const { data } = useQuery({ queryKey: ["email-settings"], queryFn: householdApi.emailSettings });
   return (
     <Card label="Email account" className="gap-3">
       <h2 className={HEADING}>Email</h2>
-      <p className="text-[15px] text-muted">Invitations to your household are sent from this account.</p>
+      <p className="text-[15px] text-muted">Invitations and links for forgotten passwords are sent from this account.</p>
       {data && <EmailForm saved={data} />}
     </Card>
   );

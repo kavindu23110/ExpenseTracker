@@ -1,24 +1,34 @@
+using ExpenseTracker.Application.Ports;
+using ExpenseTracker.Application.Services;
+using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Bills;
 using ExpenseTracker.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 
 namespace ExpenseTracker.Infrastructure.Seed;
 
-/// <summary>Applies migrations and seeds reference data, behind its setting.</summary>
-public sealed class DatabaseInitialiser(AppDbContext db, IConfiguration config)
+/// <inheritdoc />
+public sealed class DatabaseInitialiser(AppDbContext db, CurrentOrganization organization) : IOrganizationDatabase
 {
-    /// <summary>Runs on startup.</summary>
-    public async Task RunAsync(CancellationToken ct = default)
+    /// <inheritdoc />
+    public async Task PrepareAsync(CancellationToken ct)
     {
-        if (!config.GetValue<bool>("Database:ApplyMigrationsOnStartup")) return;
-        await db.Database.MigrateAsync(ct);
+        try { await db.Database.MigrateAsync(ct); }
+        catch (SqlException e) when (e.Number == 262) { throw new DomainException("This site is not allowed to create databases yet, so no organization can be registered. Tell whoever runs it."); }
 
         if (!await db.MarketPrices.AnyAsync(ct)) db.MarketPrices.AddRange(PriceWatchSeed.MarketPrices());
         if (!await db.InflationRates.AnyAsync(ct)) db.InflationRates.AddRange(PriceWatchSeed.Rates());
 
         await db.SaveChangesAsync(ct);
         await LinkBillItemsAsync(ct);
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteAsync(CancellationToken ct)
+    {
+        if (organization.Info.IsFirst) throw new InvalidOperationException("The first organization's database is never deleted.");
+        await db.Database.EnsureDeletedAsync(ct);
     }
 
     /// <summary>Links bill lines saved before items had their own table; saving a line links it.</summary>

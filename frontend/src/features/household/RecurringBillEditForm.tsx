@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { money, monthYear, shortDate } from "@/lib/format";
+import { useOrganization } from "@/features/organization/useOrganization";
 import { householdApi } from "./householdApi";
 import type { RecurringBill } from "./types";
 import { BUTTON, INPUT, LABEL, PRIMARY } from "./ui";
@@ -20,24 +21,27 @@ export function RecurringBillEditForm({ bill, month, categories, onClose }: { bi
   const [form, setForm] = useState({ name: bill.name, amount: String(bill.amount), day: String(bill.dayOfMonth), category: bill.category, from: month, until: "" });
   const [loggedAmount, setLoggedAmount] = useState(false);
   const [loggedCategory, setLoggedCategory] = useState(false);
+  const [addsUnpaid, setAddsUnpaid] = useState(bill.addsUnpaid);
+  const { has } = useOrganization();
   const months = [addMonths(month, -MONTHS_BACK)];
   if (bill.logged.length > 0 && bill.logged[0].date.slice(0, 7) < months[0]) months[0] = bill.logged[0].date.slice(0, 7);
   while (months[months.length - 1] < addMonths(month, MONTHS_AHEAD)) months.push(addMonths(months[months.length - 1], 1));
   const logged = bill.logged.filter((p) => p.date.slice(0, 7) >= form.from && (!form.until || p.date.slice(0, 7) <= form.until));
   const save = useSaveAction(() => householdApi.editRecurring(bill.id, {
     name: form.name, amount: Number(form.amount), dayOfMonth: Number(form.day), category: form.category, from: form.from, until: form.until || null,
-    updateLoggedAmount: loggedAmount && logged.length > 0, updateLoggedCategory: loggedCategory && logged.length > 0,
+    updateLoggedAmount: loggedAmount && logged.length > 0, updateLoggedCategory: loggedCategory && logged.length > 0, addsUnpaid,
   }), onClose);
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
   const option = (m: string) => <option key={m} value={m}>{monthYear(`${m}-01`)}</option>;
   return (
     <form aria-label={`Edit ${bill.name}`} className="flex w-full flex-col gap-3 rounded-[10px] bg-soft p-4" onSubmit={(e) => { e.preventDefault(); save.run(undefined); }}>
       <div className="flex flex-wrap items-end gap-2">
-        <label className={LABEL}>Bill<input required maxLength={200} value={form.name} onChange={(e) => set({ name: e.target.value })} className={INPUT} /></label>
+        <label className={LABEL}>Bill<input required data-capitalise maxLength={200} value={form.name} onChange={(e) => set({ name: e.target.value })} className={INPUT} /></label>
         <label className={LABEL}>Usual amount<input required type="number" min="0.01" step="any" value={form.amount} onChange={(e) => set({ amount: e.target.value })} className={`${INPUT} w-28`} /></label>
         <label className={LABEL}>Due day<input required type="number" min="1" max="31" value={form.day} onChange={(e) => set({ day: e.target.value })} className={`${INPUT} w-20`} /></label>
         <label className={LABEL}>Category<select value={form.category} onChange={(e) => set({ category: e.target.value })} className={INPUT}>{categories.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
+      {has("supplierBills") && <label className="flex min-h-11 w-full items-center gap-3 text-sm"><input type="checkbox" className="size-5 flex-none" checked={addsUnpaid} onChange={(e) => setAddsUnpaid(e.target.checked)} />Add it each month as a bill to pay</label>}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-bold">Which months change?</legend>
         <div className="flex flex-wrap gap-2">

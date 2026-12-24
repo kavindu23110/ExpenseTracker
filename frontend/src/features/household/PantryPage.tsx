@@ -29,7 +29,7 @@ function DetailsEditor({ item, busy, onSave, onDelete, onClose }: { item: Pantry
   return (
     <form className="order-2 flex w-full flex-wrap items-end gap-2 rounded-[10px] bg-soft p-3" onSubmit={(e) => { e.preventDefault(); onSave(form.expiry, form.location, form.lowAt === "" ? null : Number(form.lowAt)); onClose(); }}>
       <label className={LABEL}>Expires<input type="date" value={form.expiry} onChange={(e) => setForm({ ...form, expiry: e.target.value })} className={INPUT} /></label>
-      <label className={LABEL}>Kept in<input list="pantry-places" maxLength={40} placeholder="Fridge" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={`${INPUT} w-32`} /></label>
+      <label className={LABEL}>Kept in<input data-capitalise list="pantry-places" maxLength={40} placeholder="Fridge" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={`${INPUT} w-32`} /></label>
       <label className={LABEL}>Buy again at<input type="number" min="0" step="any" placeholder="1" value={form.lowAt} onChange={(e) => setForm({ ...form, lowAt: e.target.value })} className={`${INPUT} w-24`} /></label>
       <button type="submit" disabled={busy} className={PRIMARY}>Save</button>
       <button type="button" onClick={onClose} className={BUTTON}>Cancel</button>
@@ -62,7 +62,7 @@ export function PantryPage() {
         <Card label="Pantry" className="gap-4">
           <div className="flex items-baseline justify-between gap-3"><h2 className={HEADING}>At home</h2><span className="text-sm text-muted">{pages.total} {pages.total === 1 ? "item" : "items"}</span></div>
           {canEdit && <form className="flex flex-wrap items-end gap-2 rounded-[10px] bg-soft p-3" onSubmit={(e) => { e.preventDefault(); addItem.run(undefined); }}>
-            <label className={`${LABEL} flex-[1_1_200px]`}>Item<input required value={item.name} onChange={(e) => setItem({ ...item, name: e.target.value })} className={INPUT} /></label>
+            <label className={`${LABEL} flex-[1_1_200px]`}>Item<input required data-capitalise value={item.name} onChange={(e) => setItem({ ...item, name: e.target.value })} className={INPUT} /></label>
             <label className={LABEL}>Qty<input required type="number" min="0" step="any" value={item.qty} onChange={(e) => setItem({ ...item, qty: e.target.value })} className={`${INPUT} w-20`} /></label>
             <label className={LABEL}>Unit<input value={item.unit} placeholder="kg" onChange={(e) => setItem({ ...item, unit: e.target.value })} className={`${INPUT} w-20`} /></label>
             <button type="submit" disabled={addItem.busy} className={PRIMARY}>Add item</button>
