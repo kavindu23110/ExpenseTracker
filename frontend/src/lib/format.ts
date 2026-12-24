@@ -15,6 +15,15 @@ export function shortDate(iso: string) {
   return `${parseInt(d, 10)} ${MONTHS[parseInt(m, 10) - 1] ?? ""}`;
 }
 
+/** Formats an ISO date as "Today", "Yesterday" or "Thu, 3 Nov 2026". */
+export function dayLabel(iso: string, today: string) {
+  const date = new Date(`${iso}T00:00:00`);
+  const daysAgo = Math.round((new Date(`${today}T00:00:00`).getTime() - date.getTime()) / 86_400_000);
+  if (daysAgo === 0) return "Today";
+  if (daysAgo === 1) return "Yesterday";
+  return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
 /** Formats an ISO date as "November 2026". */
 export function monthYear(iso: string) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });

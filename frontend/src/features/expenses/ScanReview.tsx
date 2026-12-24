@@ -37,10 +37,10 @@ export function ScanReview({ draft, onChange, file, previewUrl, categories, onDi
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-xl font-extrabold">Check what we found</h2>
+          <h2 className="text-lg font-bold">Check what we found</h2>
           {isSi && <Badge tone="si" large>Sinhala bill · translated</Badge>}
         </div>
-        <span className="font-mono text-[13px] break-all text-muted">{draft.fileName}</span>
+        <span className="font-figures text-[13px] break-all text-muted">{draft.fileName}</span>
       </div>
 
       <div className="flex flex-wrap items-start gap-6">
@@ -62,13 +62,13 @@ export function ScanReview({ draft, onChange, file, previewUrl, categories, onDi
             <TextField id="f-amount" label="Total (Rs)" type="text" inputMode="decimal" mono value={amount} onChange={(e) => setAmount(e.target.value)} />
           </div>
 
-          <div className="flex flex-col gap-2.5 rounded-[10px] border border-line-soft bg-[#f8fafb] px-3.5 py-3">
-            <span className="text-[13px] font-bold text-ink-2">Line items found: {draft.items.length}</span>
+          <div className="flex flex-col gap-2.5 rounded-[10px] border border-line-soft bg-soft px-3.5 py-3">
+            <span className="text-[13px] font-semibold text-ink-2">Line items found: {draft.items.length}</span>
             {draft.items.map((it, i) => (
               <div key={i} className="flex flex-col gap-1.5 border-b border-line-soft pb-2 text-sm last:border-0">
                 <div className="flex justify-between gap-3">
                   <ItemName item={it} suffix={<span className="text-muted">× {qtyLabel(it.qty, it.unit)}</span>} />
-                  <span className="font-mono whitespace-nowrap">{money2(it.amount)}</span>
+                  <span className="font-figures whitespace-nowrap">{money2(it.amount)}</span>
                 </div>
                 <ItemCategorySelect id={`scan-cat-${i}`} value={it.category} billCategory={category} categories={categories}
                   onChange={(c) => onChange({ ...draft, items: draft.items.map((x, n) => (n === i ? { ...x, category: c } : x)) })} />
@@ -79,17 +79,17 @@ export function ScanReview({ draft, onChange, file, previewUrl, categories, onDi
               </div>
             ))}
             <div className="flex flex-col gap-1 border-t border-line pt-2 text-[13px]">
-              <div className="flex justify-between gap-3 font-bold"><span>Total on bill</span><span className="font-mono">{money2(draft.amount)}</span></div>
+              <div className="flex justify-between gap-3 font-bold"><span>Total on bill</span><span className="font-figures">{money2(draft.amount)}</span></div>
               {draft.totalMismatch && <p role="alert" className="font-semibold text-warn">The lines add up to {money2(draft.computedTotal)}. Check the items and total against your bill.</p>}
-              {draft.saved > 0 && <div className="flex justify-between gap-3 font-semibold text-accent-ink"><span>Saved against marked prices</span><span className="font-mono">{money2(draft.saved)}</span></div>}
-              {change != null && <div className="flex justify-between gap-3 text-muted"><span>Paid {money2(draft.paid!)} · change</span><span className="font-mono">{money2(change)}</span></div>}
+              {draft.saved > 0 && <div className="flex justify-between gap-3 font-semibold text-accent-ink"><span>Saved against marked prices</span><span className="font-figures">{money2(draft.saved)}</span></div>}
+              {change != null && <div className="flex justify-between gap-3 text-muted"><span>Paid {money2(draft.paid!)} · change</span><span className="font-figures">{money2(change)}</span></div>}
             </div>
           </div>
 
           <div className="flex flex-col gap-2">
             <PaidBySelect id="scan-paid-by" value={paidBy} onChange={setPaidBy} defaultToMe />
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span id="cat-label" className="text-[13px] font-bold text-ink-2">Category</span>
+              <span id="cat-label" className="text-[13px] font-semibold text-ink-2">Category</span>
               <span className="text-[13px] font-semibold text-accent-ink">Suggested {draft.suggestion.category} · {draft.suggestion.confidence}% sure</span>
             </div>
             <div role="group" aria-labelledby="cat-label" className="flex flex-wrap gap-2">

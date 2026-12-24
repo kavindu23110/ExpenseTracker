@@ -39,7 +39,7 @@ export function RecurringBillEditForm({ bill, month, categories, onClose }: { bi
         <label className={LABEL}>Category<select value={form.category} onChange={(e) => set({ category: e.target.value })} className={INPUT}>{categories.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-extrabold">Which months change?</legend>
+        <legend className="mb-1 text-sm font-bold">Which months change?</legend>
         <div className="flex flex-wrap gap-2">
           <label className={LABEL}>From<select value={form.from} onChange={(e) => set({ from: e.target.value, until: form.until && form.until < e.target.value ? "" : form.until })} className={INPUT}>{months.map(option)}</select></label>
           <label className={LABEL}>Until<select value={form.until} onChange={(e) => set({ until: e.target.value })} className={INPUT}><option value="">No end</option>{months.filter((m) => m >= form.from).map(option)}</select></label>
@@ -48,7 +48,7 @@ export function RecurringBillEditForm({ bill, month, categories, onClose }: { bi
       </fieldset>
       {logged.length > 0 && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="text-sm font-extrabold">{logged.length} {logged.length === 1 ? "payment" : "payments"} already logged in these months</legend>
+          <legend className="text-sm font-bold">{logged.length} {logged.length === 1 ? "payment" : "payments"} already logged in these months</legend>
           <p className="text-[13px] text-muted">{logged.map((p) => `${shortDate(p.date)} ${p.date.slice(0, 4)}: ${money(p.amount)}, ${p.category}`).join(" · ")}. They stay as they are unless you tick a box.</p>
           <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 flex-none" checked={loggedAmount} onChange={(e) => setLoggedAmount(e.target.checked)} />Change the amount to {money(Number(form.amount))}</label>
           <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 flex-none" checked={loggedCategory} onChange={(e) => setLoggedCategory(e.target.checked)} />Change the category to {form.category}</label>

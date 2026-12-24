@@ -57,10 +57,10 @@ export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-extrabold">Enter a bill by hand</h2>
+        <h2 className="text-lg font-bold">Enter a bill by hand</h2>
         <p className="text-[15px] text-muted">Add a line for each item. For a bill with no items, like electricity, use one line.</p>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <ShopCombobox id="m-shop" value={merchant} shops={shops} onChange={setMerchant} />
         <TextField id="m-date" label="Date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
         <SelectField id="m-category" label="Category" value={category} onChange={setCategory} options={[...categories, ...added.filter((c) => !categories.includes(c))].map((c) => ({ value: c, label: c }))} />
@@ -78,7 +78,7 @@ export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
       )}
 
       {lines.map((l, i) => (
-        <fieldset key={i} className="grid grid-cols-3 items-end gap-3 rounded-[10px] border border-line-soft bg-[#f8fafb] p-3 sm:grid-cols-[1fr_90px_90px_130px_auto]">
+        <fieldset key={i} className="grid grid-cols-3 items-end gap-3 rounded-[10px] border border-line-soft bg-soft p-3 sm:grid-cols-[1fr_90px_90px_130px_auto]">
           <legend className="sr-only">Line {i + 1}</legend>
           <TextField id={`m-name-${i}`} label="Item" required value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} className="col-span-3 sm:col-span-1" />
           <TextField id={`m-qty-${i}`} label="Qty" type="number" min="0.001" step="any" required mono value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
@@ -90,7 +90,7 @@ export function ManualBillForm({ shops, categories, onCancel, onSaved }: {
       ))}
       <button type="button" onClick={() => setLines([...lines, EMPTY_LINE])} className="min-h-11 self-start rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">Add another item</button>
 
-      <p className="flex justify-between gap-3 border-t border-line pt-3 text-lg font-extrabold">Total <span className="font-mono">{money2(amount)}</span></p>
+      <p className="flex justify-between gap-3 border-t border-line pt-3 text-lg font-bold">Total <span className="font-figures">{money2(amount)}</span></p>
       {save.isError && <p role="alert" className="rounded-[10px] bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">{save.error.message}</p>}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save bill"}</Button>

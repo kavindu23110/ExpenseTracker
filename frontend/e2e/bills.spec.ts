@@ -139,6 +139,32 @@ test("bills can be filtered by a custom date range", async ({ page }) => {
   await expect(page.locator("#flt-period")).toHaveValue("all");
 });
 
+test("recent bills are split into pages, and a saved bill opens on its page", async ({ page }) => {
+  await page.goto("/");
+  const recent = page.getByRole("region", { name: "Recent bills" });
+  const pager = recent.getByRole("navigation", { name: "Recent bills pages" });
+  const oldest = recent.getByRole("button", { name: "Expand bill from Old Diary" });
+  await expect(pager.getByText(/^1–10 of/)).toBeVisible();
+  await expect(oldest).toHaveCount(0);
+  await expect(pager.getByRole("button", { name: "Previous" })).toBeDisabled();
+  await pager.getByRole("button", { name: "Next" }).click();
+  await expect(pager.getByText(/^11–/)).toBeVisible();
+  await expect(oldest).toHaveCount(2);
+  await expect(pager.getByRole("button", { name: "Next" })).toBeDisabled();
+
+  // Filtering starts again from the first page; a short list has no pager.
+  await page.locator("#flt-shop").selectOption("Old Diary");
+  await expect(oldest).toHaveCount(2);
+  await expect(pager).toHaveCount(0);
+
+  // A bill dated long ago lands on the last page, which opens by itself.
+  await addManualBill(page, { shop: "Ancient Shop", date: "2024-01-05", category: "Dining", lines: [{ name: "Bun", price: 9 }] });
+  await expect(pager.getByText(/^11–/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ancient Shop" })).toBeVisible();
+  await pager.getByRole("combobox", { name: "Page" }).selectOption("1");
+  await expect(pager.getByText(/^1–10 of/)).toBeVisible();
+});
+
 test("a bill can be deleted", async ({ page }) => {
   await addManualBill(page, { shop: "Gone Store", category: "Groceries", lines: [{ name: "Milk", price: 90 }] });
   await openBill(page, "Gone Store");

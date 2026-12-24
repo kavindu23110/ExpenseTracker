@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import type { Alert, Balances, ChartDesign, ChartPoint, CustomChart, Member, Pantry, Planning, RecurringEdit, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
+import type { Alert, Balances, ChartDesign, ChartPoint, CustomChart, EmailSettings, Invite, JoinRequest, Member, Pantry, Planning, RecurringEdit, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
 
 async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> {
   const res = await fetch(url, {
@@ -27,6 +27,18 @@ export const householdApi = {
   session: () => call<Session>("/api/auth/session"),
   setup: (name: string, password: string) => call<Member>("/api/auth/setup", "POST", { name, password }),
   login: (name: string, password: string) => call<Member>("/api/auth/login", "POST", { name, password }),
+  register: (name: string, password: string) => call<void>("/api/auth/register", "POST", { name, password }),
+  joinRequests: () => call<JoinRequest[]>("/api/auth/requests"),
+  approveRequest: (id: number) => call<void>(`/api/auth/requests/${id}/approve`, "POST"),
+  declineRequest: (id: number) => call<void>(`/api/auth/requests/${id}`, "DELETE"),
+  invites: () => call<Invite[]>("/api/auth/invites"),
+  invite: (email: string) => call<void>("/api/auth/invites", "POST", { email, site: window.location.origin }),
+  cancelInvite: (id: number) => call<void>(`/api/auth/invites/${id}`, "DELETE"),
+  acceptInvite: (token: string, name: string, password: string) => call<Member>("/api/auth/invites/accept", "POST", { token, name, password }),
+  emailSettings: () => call<EmailSettings>("/api/settings/email"),
+  saveEmailSettings: (settings: { host: string; port: number; address: string; password: string }) => call<void>("/api/settings/email", "PUT", settings),
+  clearEmailSettings: () => call<void>("/api/settings/email", "DELETE"),
+  testEmail: () => call<void>("/api/settings/email/test", "POST"),
   logout: () => call<void>("/api/auth/logout", "POST"),
   members: () => call<Member[]>("/api/auth/members"),
   addMember: (name: string, password: string) => call<Member>("/api/auth/members", "POST", { name, password }),

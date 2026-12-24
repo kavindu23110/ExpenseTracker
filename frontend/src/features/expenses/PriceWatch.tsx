@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Bar } from "@/components/ui/Bar";
+import { Paged, usePages } from "@/components/ui/Paged";
 import { money, money2 } from "@/lib/format";
 import type { Dashboard, PriceCheck } from "@/lib/types";
 
@@ -21,9 +21,9 @@ function CheckRow({ c }: { c: PriceCheck }) {
         </div>
       </td>
       <td className={`${TD} text-ink-2`}>{c.shop}</td>
-      <td className={`${TD} text-right font-mono whitespace-nowrap`}>{priced(c.paid, c.unit)}</td>
-      <td className={`${TD} text-right font-mono whitespace-nowrap text-muted`}>{priced(c.marked, c.unit)}</td>
-      <td className={`${TD} text-right font-mono whitespace-nowrap text-muted`}>{priced(c.market, c.marketUnit)}</td>
+      <td className={`${TD} text-right font-figures whitespace-nowrap`}>{priced(c.paid, c.unit)}</td>
+      <td className={`${TD} text-right font-figures whitespace-nowrap text-muted`}>{priced(c.marked, c.unit)}</td>
+      <td className={`${TD} text-right font-figures whitespace-nowrap text-muted`}>{priced(c.market, c.marketUnit)}</td>
       <td className={`${TD} pr-0`}>
         <div className="flex flex-col items-start gap-0.5">
           <Badge tone={c.tone} large>{c.verdict}</Badge>
@@ -34,10 +34,8 @@ function CheckRow({ c }: { c: PriceCheck }) {
   );
 }
 
-const PHONE_CHECKS = 5;
-
 function CheckCard({ c }: { c: PriceCheck }) {
-  const fact = (label: string, value: string) => <div className="flex min-w-0 flex-col gap-0.5"><dt className="text-[11px] font-bold text-muted uppercase">{label}</dt><dd className="font-mono text-[13px] break-words">{value}</dd></div>;
+  const fact = (label: string, value: string) => <div className="flex min-w-0 flex-col gap-0.5"><dt className="text-[11px] font-bold text-muted">{label}</dt><dd className="font-figures text-[13px] break-words">{value}</dd></div>;
   return (
     <div className="flex flex-col gap-2 border-b border-line-soft py-3 text-sm last:border-0">
       <div className="flex flex-col gap-px">
@@ -55,22 +53,23 @@ function CheckCard({ c }: { c: PriceCheck }) {
 }
 
 /** Compares bill prices with market prices, marked prices and inflation. */
-export function PriceWatch({ data }: { data: Dashboard }) {
-  const [allChecks, setAllChecks] = useState(false);
+export function PriceWatch({ data, filterKey }: { data: Dashboard; filterKey: string }) {
+  const checks = usePages(data.checks, { resetKey: filterKey });
+  const discounts = usePages(data.discounts, { resetKey: filterKey });
   return (
-    <section aria-labelledby="pw-title" className="flex flex-col gap-7 rounded-2xl border border-line bg-white p-4 sm:p-6">
+    <section aria-labelledby="pw-title" className="flex flex-col gap-6 rounded-2xl border border-line bg-white p-4 sm:p-6">
       <div className="flex flex-col gap-1">
-        <h2 id="pw-title" className="text-2xl font-extrabold tracking-[-0.01em]">Price watch</h2>
+        <h2 id="pw-title" className="text-lg font-bold">Price watch</h2>
         <p className="max-w-[760px] text-[15px] leading-normal text-muted">How the prices on your bills compare with market prices, marked prices and inflation in Sri Lanka.</p>
       </div>
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-base font-extrabold">Inflation right now</h3>
+        <h3 className="text-base font-bold">Inflation right now</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]">
           {data.inflationCards.map((c) => (
             <div key={c.label} className="flex flex-col gap-1 rounded-xl border border-line p-4">
               <span className="text-[13px] font-semibold text-muted">{c.label}</span>
-              <span className={`font-mono text-[26px] font-semibold ${c.rate >= HIGH_RATE ? "text-warn" : ""}`}>{c.rate.toFixed(1)}%</span>
+              <span className={`font-figures text-[26px] font-semibold ${c.rate >= HIGH_RATE ? "text-warn" : ""}`}>{c.rate.toFixed(1)}%</span>
               <span className="text-xs text-muted">{c.note ? `${c.note} · ` : ""}{(c.previousRate ?? 0) > c.rate ? "down" : "up"} from {c.previousRate?.toFixed(1)}%</span>
             </div>
           ))}
@@ -80,43 +79,44 @@ export function PriceWatch({ data }: { data: Dashboard }) {
 
       <div className="flex flex-wrap items-stretch gap-6">
         <div className={`${BOX} flex-[1_1_360px]`}>
-          <h3 className="text-base font-extrabold">What inflation adds to your spending</h3>
-          <p className="text-sm leading-normal text-ink-2">The same spending a year ago would have cost about <strong className="font-mono">{money(Math.round(data.inflationTotal))}</strong> less.</p>
+          <h3 className="text-base font-bold">What inflation adds to your spending</h3>
+          <p className="text-sm leading-normal text-ink-2">The same spending a year ago would have cost about <strong className="font-figures">{money(Math.round(data.inflationTotal))}</strong> less.</p>
           {data.inflationRows.map((r) => (
             <div key={r.name} className="flex justify-between gap-3 border-t border-line-soft pt-2 text-sm">
               <span><strong>{r.name}</strong> <span className="text-muted">· {r.rate}% a year</span></span>
-              <span className="font-mono">+{money(Math.round(r.extra))}</span>
+              <span className="font-figures">+{money(Math.round(r.extra))}</span>
             </div>
           ))}
           <p className="text-xs text-muted">Estimate: each category&apos;s spending scaled by its official yearly price rise (headline {data.headlineRate}% where there&apos;s no specific figure).</p>
         </div>
         <div className={`${BOX} flex-[1_1_300px]`}>
-          <h3 className="text-base font-extrabold">Shop discounts you got</h3>
-          <p className="text-sm leading-normal text-ink-2">Savings against the marked price printed on these bills: <strong className="font-mono text-accent-ink">{money2(data.discountTotal)}</strong>.</p>
-          {data.discounts.map((d) => (
+          <h3 className="text-base font-bold">Shop discounts you got</h3>
+          <p className="text-sm leading-normal text-ink-2">Savings against the marked price printed on these bills: <strong className="font-figures text-good">{money2(data.discountTotal)}</strong>.</p>
+          <Paged label="Discounts" pages={discounts} className="flex flex-col gap-3">
+          {discounts.rows.map((d) => (
             <div key={d.billId} className="flex justify-between gap-3 border-t border-line-soft pt-2 text-sm">
               <span><strong>{d.shop}</strong> <span className="text-muted">· {d.percent.toFixed(1)}% off</span></span>
-              <span className="font-mono text-accent-ink">{money2(d.saved)}</span>
+              <span className="font-figures text-good">{money2(d.saved)}</span>
             </div>
           ))}
+          </Paged>
         </div>
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
-          <h3 className="text-base font-extrabold">Item price checks</h3>
+          <h3 className="text-base font-bold">Item price checks</h3>
           <p className="text-[13px] text-muted">Each item compared with the Central Bank&apos;s Pettah market price where one exists, otherwise with the marked price on the bill.</p>
         </div>
         {data.checks.length === 0 ? <p className="text-[15px] text-muted">No items to check yet. Price checks appear once you have saved bills.</p> : (
-        <>
+        <Paged label="Price checks" pages={checks}>
         <div className="flex flex-col sm:hidden">
-          {(allChecks ? data.checks : data.checks.slice(0, PHONE_CHECKS)).map((c, i) => <CheckCard key={i} c={c} />)}
-          {data.checks.length > PHONE_CHECKS && <button type="button" onClick={() => setAllChecks(!allChecks)} className="mt-2 min-h-11 rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">{allChecks ? "Show fewer" : `Show all ${data.checks.length} items`}</button>}
+          {checks.rows.map((c, i) => <CheckCard key={i} c={c} />)}
         </div>
         <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[760px] border-collapse text-sm">
             <thead>
-              <tr className="text-left text-[11px] tracking-[0.06em] text-muted uppercase">
+              <tr className="text-left text-xs text-muted">
                 <th scope="col" className={`${TH} pl-0`}>Item</th>
                 <th scope="col" className={TH}>Shop</th>
                 <th scope="col" className={`${TH} text-right`}>You paid</th>
@@ -125,10 +125,10 @@ export function PriceWatch({ data }: { data: Dashboard }) {
                 <th scope="col" className={`${TH} pr-0`}>Verdict</th>
               </tr>
             </thead>
-            <tbody>{data.checks.map((c, i) => <CheckRow key={i} c={c} />)}</tbody>
+            <tbody>{checks.rows.map((c, i) => <CheckRow key={i} c={c} />)}</tbody>
           </table>
         </div>
-        </>
+        </Paged>
         )}
       </div>
 
@@ -136,14 +136,14 @@ export function PriceWatch({ data }: { data: Dashboard }) {
         {data.timelines.map((t) => (
           <div key={t.title} className={BOX}>
             <div className="flex flex-col gap-0.5">
-              <h3 className="text-base font-extrabold">{t.title}</h3>
+              <h3 className="text-base font-bold">{t.title}</h3>
               <p className="text-[13px] text-muted">{t.summary}</p>
             </div>
             {t.points.map((p) => (
               <div key={p.label} className="flex flex-col gap-1">
                 <div className="flex justify-between gap-3 text-[13px]">
                   <span className="text-ink-2">{p.label}</span>
-                  <span className="font-mono font-semibold">{money(p.price)}</span>
+                  <span className="font-figures font-semibold">{money(p.price)}</span>
                 </div>
                 <Bar percent={p.percent} warn={p.isUser} />
               </div>

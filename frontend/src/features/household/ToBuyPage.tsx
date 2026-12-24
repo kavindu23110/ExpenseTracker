@@ -1,23 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
+import { Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Paged, usePages } from "@/components/ui/Paged";
 import { money2, monthYear, qtyLabel } from "@/lib/format";
 import { householdApi } from "./householdApi";
 import { ItemCombobox } from "./ItemCombobox";
 import type { Pantry } from "./types";
-import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
+import { BUTTON, HEADING, ICON_BUTTON, INPUT, LABEL, PRIMARY } from "./ui";
 import { useSaveAction } from "./useSaveAction";
 
 /** Edits how much of a line to buy; a blank quantity clears the amount. */
-function AmountForm({ line, busy, onSave }: { line: Pantry["shopping"][number]; busy: boolean; onSave: (qty: number | null, unit: string) => void }) {
-  const saved = { qty: line.qty?.toString() ?? "", unit: line.unit ?? "" };
-  const [amount, setAmount] = useState(saved);
-  const changed = amount.qty !== saved.qty || amount.unit !== saved.unit;
+function AmountForm({ line, busy, onSave, onClose }: { line: Pantry["shopping"][number]; busy: boolean; onSave: (qty: number | null, unit: string) => void; onClose: () => void }) {
+  const [amount, setAmount] = useState({ qty: line.qty?.toString() ?? "", unit: line.unit ?? "" });
   return (
-    <form className="flex w-full flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); onSave(amount.qty === "" ? null : Number(amount.qty), amount.unit); }}>
-      <label className={LABEL}>Qty<input type="number" min="0" step="any" aria-label={`Quantity of ${line.name}`} value={amount.qty} onChange={(e) => setAmount({ ...amount, qty: e.target.value })} className={`${INPUT} w-24`} /></label>
+    <form className="flex w-full flex-wrap items-end gap-2 rounded-[10px] bg-soft p-3" onSubmit={(e) => { e.preventDefault(); onSave(amount.qty === "" ? null : Number(amount.qty), amount.unit); onClose(); }}>
+      <label className={LABEL}>Qty<input autoFocus type="number" min="0" step="any" aria-label={`Quantity of ${line.name}`} value={amount.qty} onChange={(e) => setAmount({ ...amount, qty: e.target.value })} className={`${INPUT} w-24`} /></label>
       <label className={LABEL}>Unit<input maxLength={20} placeholder="kg" aria-label={`Unit of ${line.name}`} value={amount.unit} onChange={(e) => setAmount({ ...amount, unit: e.target.value })} className={`${INPUT} w-24`} /></label>
-      {changed && <button type="submit" disabled={busy} className={BUTTON}>Save</button>}
+      <button type="submit" disabled={busy} className={PRIMARY}>Save</button>
+      <button type="button" onClick={onClose} className={BUTTON}>Cancel</button>
     </form>
   );
 }
@@ -29,73 +31,78 @@ export function ToBuyPage() {
   const { data: known } = useQuery({ queryKey: ["known-items"], queryFn: householdApi.knownItems });
   const { data: lastMonth } = useQuery({ queryKey: ["last-month-groceries"], queryFn: householdApi.lastMonthGroceries });
   const [line, setLine] = useState("");
-  const add = useSaveAction(() => householdApi.addShopping(line), () => setLine(""));
+  const [editing, setEditing] = useState<number | null>(null);
+  const [added, setAdded] = useState<{ name: string } | null>(null);
+  const showAdded = (name: string) => setAdded({ name: name.trim().toLowerCase() });
+  const add = useSaveAction(() => householdApi.addShopping(line), () => {
+    showAdded(line);
+    setLine("");
+  });
   const change = useSaveAction((run: () => Promise<unknown>) => run());
   const error = add.error || change.error;
+  const toBuy = usePages(data?.shopping.filter((s) => !s.done) ?? [], { target: added, isTarget: (s) => s.name.toLowerCase() === added?.name });
+  const bought = usePages(data?.shopping.filter((s) => s.done) ?? []);
+  const lastMonthItems = usePages(suggestions ?? []);
   if (isError) return <p role="alert" className="text-warn">This page could not be loaded.</p>;
   if (!data) return <p role="status" className="text-muted">Loading…</p>;
-  const toBuy = data.shopping.filter((s) => !s.done);
-  const bought = data.shopping.filter((s) => s.done);
-  const row = (s: Pantry["shopping"][number]) => (
-    <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-3">
-      <label className="flex min-h-11 min-w-0 flex-[1_1_180px] items-center gap-2.5 text-sm">
-        <input type="checkbox" checked={s.done} disabled={change.busy} onChange={(e) => { const done = e.target.checked; change.run(() => householdApi.setShoppingDone(s.id, done)); }} className="size-5 flex-none" />
-        <span className="flex min-w-0 flex-col">
-          <span className={s.done ? "text-muted line-through" : "font-semibold"}>{s.name}</span>
-          {s.done && s.qty != null && <span className="font-mono text-xs text-muted">{qtyLabel(s.qty, s.unit)}</span>}
-        </span>
-      </label>
-      <span className="flex flex-none gap-1.5">
-        <button type="button" aria-label={s.done ? `Buy ${s.name} again` : `Mark ${s.name} as bought`} disabled={change.busy} onClick={() => change.run(() => householdApi.setShoppingDone(s.id, !s.done))} className={s.done ? BUTTON : PRIMARY}>{s.done ? "Buy again" : "Bought"}</button>
-        <button type="button" aria-label={`Remove ${s.name} from the list`} disabled={change.busy} onClick={() => { if (window.confirm(`Remove ${s.name} from the list?`)) change.run(() => householdApi.removeShopping(s.id)); }} className={BUTTON}>Remove</button>
-      </span>
-      {!s.done && <AmountForm key={`${s.qty}|${s.unit}`} line={s} busy={change.busy} onSave={(qty, unit) => change.run(() => householdApi.setShoppingAmount(s.id, qty, unit))} />}
-    </div>
-  );
+  const row = (s: Pantry["shopping"][number]) => {
+    const amount = s.qty == null ? "" : qtyLabel(s.qty, s.unit);
+    return (
+      <div key={s.id} className="flex flex-wrap items-center gap-x-2 border-b border-line-soft py-1 last:border-0">
+        <label className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3">
+          <input type="checkbox" checked={s.done} disabled={change.busy} onChange={(e) => { const done = e.target.checked; change.run(() => householdApi.setShoppingDone(s.id, done)); }} className="size-[22px] flex-none" />
+          <span className={`min-w-0 ${s.done ? "text-muted line-through" : "font-semibold"}`}>{s.name}</span>
+        </label>
+        {s.done ? amount && <span className="font-figures text-sm text-muted">{amount}</span> : (
+          <button type="button" aria-label={amount ? `Change amount of ${s.name}, now ${amount}` : `Set amount of ${s.name}`} aria-expanded={editing === s.id} onClick={() => setEditing(editing === s.id ? null : s.id)} className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-2.5 font-figures text-sm font-semibold text-accent-ink hover:bg-soft">{amount || "Amount"}<Pencil size={14} aria-hidden /></button>
+        )}
+        <button type="button" aria-label={`Remove ${s.name} from the list`} title="Remove" disabled={change.busy} onClick={() => { if (window.confirm(`Remove ${s.name} from the list?`)) change.run(() => householdApi.removeShopping(s.id)); }} className={ICON_BUTTON}><X size={18} aria-hidden /></button>
+        {!s.done && editing === s.id && <AmountForm line={s} busy={change.busy} onClose={() => setEditing(null)} onSave={(qty, unit) => change.run(() => householdApi.setShoppingAmount(s.id, qty, unit))} />}
+      </div>
+    );
+  };
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[32px] font-extrabold tracking-[-0.02em]">To buy</h1>
-        <p className="text-[15px] text-muted">Tick an item when you have bought it. At the start of each month, last month&apos;s groceries are added here automatically. Items you mark as used up in the pantry appear here, and newly saved grocery bills tick off what they include.</p>
-      </div>
+      <PageHeader title="To buy" note="Tick what you have bought. Used-up pantry items and last month's groceries arrive here by themselves, and grocery bills you save tick off what they include." />
       {error && <p role="alert" className="rounded-[10px] bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">{error}</p>}
-      <Card label="Suggestions from last month" className="gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            <h2 className={HEADING}>Bought last month</h2>
-            <p className="text-[13px] text-muted">Groceries from last month&apos;s bills that you haven&apos;t bought this month.</p>
-          </div>
-          {suggestions && suggestions.length > 1 && (
-            <button type="button" disabled={change.busy} onClick={() => change.run(async () => { for (const s of suggestions) await householdApi.addShopping(s.nameSi ?? s.name); })} className={BUTTON}>Add all {suggestions.length}</button>
-          )}
-        </div>
-        {lastMonth && <p className="flex flex-wrap justify-between gap-2 rounded-[10px] bg-soft px-4 py-3 text-sm font-semibold"><span>Groceries in {monthYear(`${lastMonth.month}-01`)}</span><span className="font-mono">{money2(lastMonth.total)}</span></p>}
-        {suggestions?.length === 0 && <p className="text-[15px] text-muted">No suggestions right now.</p>}
-        {suggestions?.map((s) => (
-          <div key={`${s.nameSi ?? s.name}|${s.unit ?? ""}`} className="flex items-center justify-between gap-2 border-b border-line-soft pb-3 text-sm">
-            <span className="flex min-w-0 flex-col">
-              <strong lang={s.nameSi ? "si" : "en"}>{s.nameSi ?? s.name}</strong>
-              <span className="text-xs text-muted">{s.nameSi && `${s.name} · `}Last month: <span className="font-mono">{qtyLabel(s.qty, s.unit)}</span></span>
-            </span>
-            <button type="button" aria-label={`Add ${s.name} to the list`} disabled={change.busy} onClick={() => change.run(() => householdApi.addShopping(s.nameSi ?? s.name))} className={BUTTON}>Add</button>
-          </div>
-        ))}
-      </Card>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card label="To buy list" className="gap-3">
-          <h2 className={HEADING}>Still to buy ({toBuy.length})</h2>
-          {toBuy.length === 0 && <p className="text-[15px] text-muted">Nothing to buy.</p>}
-          {toBuy.map(row)}
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); add.run(undefined); }}>
-            <ItemCombobox label="Add item" value={line} items={known ?? []} onChange={setLine} onPick={(name) => { setLine(""); change.run(() => householdApi.addShopping(name)); }} />
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <Card label="To buy list" className="gap-4">
+          <h2 className={HEADING}>Still to buy ({toBuy.total})</h2>
+          <form className="flex flex-wrap items-end gap-2 rounded-[10px] bg-soft p-3" onSubmit={(e) => { e.preventDefault(); add.run(undefined); }}>
+            <ItemCombobox label="Add item" value={line} items={known ?? []} onChange={setLine} onPick={(name) => { setLine(""); change.run(() => householdApi.addShopping(name).then(() => showAdded(name))); }} />
             <button type="submit" disabled={add.busy} className={PRIMARY}>Add</button>
           </form>
+          {toBuy.total === 0 && <p className="text-[15px] text-muted">Nothing to buy.</p>}
+          <Paged label="Still to buy" pages={toBuy} className="flex flex-col">{toBuy.rows.map(row)}</Paged>
         </Card>
-        <Card label="Bought" className="gap-3">
-          <h2 className={HEADING}>Bought ({bought.length})</h2>
-          {bought.length === 0 && <p className="text-[15px] text-muted">Items you tick move here. Untick one to buy it again.</p>}
-          {bought.map(row)}
-        </Card>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card label="Suggestions from last month" className="gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className={HEADING}>Bought last month</h2>
+              {suggestions && suggestions.length > 1 && (
+                <button type="button" disabled={change.busy} onClick={() => change.run(async () => { for (const s of suggestions) await householdApi.addShopping(s.nameSi ?? s.name); })} className={BUTTON}>Add all {suggestions.length}</button>
+              )}
+            </div>
+            <p className="text-sm text-muted">Groceries you haven&apos;t bought again this month.{lastMonth && <> You spent <strong className="font-figures text-ink">{money2(lastMonth.total)}</strong> on groceries in {monthYear(`${lastMonth.month}-01`)}.</>}</p>
+            {suggestions?.length === 0 && <p className="text-[15px] text-muted">No suggestions right now.</p>}
+            <Paged label="Last month" pages={lastMonthItems} className="flex flex-col">
+              {lastMonthItems.rows.map((s) => (
+                <div key={`${s.nameSi ?? s.name}|${s.unit ?? ""}`} className="flex items-center justify-between gap-2 border-b border-line-soft py-2 last:border-0">
+                  <span className="flex min-w-0 flex-col">
+                    <strong lang={s.nameSi ? "si" : "en"} className="font-semibold">{s.nameSi ?? s.name}</strong>
+                    <span className="text-[13px] text-muted">{s.nameSi && `${s.name}, `}<span className="font-figures">{qtyLabel(s.qty, s.unit)}</span></span>
+                  </span>
+                  <button type="button" aria-label={`Add ${s.name} to the list`} disabled={change.busy} onClick={() => change.run(() => householdApi.addShopping(s.nameSi ?? s.name))} className={BUTTON}>Add</button>
+                </div>
+              ))}
+            </Paged>
+          </Card>
+          <Card label="Bought" className="gap-3">
+            <h2 className={HEADING}>Bought ({bought.total})</h2>
+            {bought.total === 0 && <p className="text-[15px] text-muted">Items you tick move here. Untick one to buy it again.</p>}
+            <Paged label="Bought" pages={bought} className="flex flex-col">{bought.rows.map(row)}</Paged>
+          </Card>
+        </div>
       </div>
     </>
   );

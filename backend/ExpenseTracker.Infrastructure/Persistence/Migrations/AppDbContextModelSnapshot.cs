@@ -66,26 +66,25 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2)
                         .HasColumnType("nvarchar(2)");
 
-                    b.Property<string>("Merchant")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("Merchant")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopId");
 
                     b.Property<string>("MerchantSi")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("OriginalMerchant")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int?>("OriginalMerchant")
+                        .HasColumnType("int")
+                        .HasColumnName("OriginalShopId");
 
                     b.Property<decimal?>("Paid")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<string>("PaidBy")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<int?>("PaidBy")
+                        .HasColumnType("int")
+                        .HasColumnName("PaidByUserId");
 
                     b.Property<string>("Payment")
                         .HasMaxLength(100)
@@ -107,6 +106,14 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Date");
+
+                    b.HasIndex("Merchant");
+
+                    b.HasIndex("OriginalMerchant");
+
+                    b.HasIndex("PaidBy");
+
+                    b.HasIndex("RecurringBillId");
 
                     b.ToTable("Bills");
                 });
@@ -151,10 +158,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("CategoryId");
 
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("Key")
+                        .HasColumnType("int")
+                        .HasColumnName("ItemId");
 
                     b.HasKey("Id");
 
@@ -172,15 +178,13 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("KeyA")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("KeyA")
+                        .HasColumnType("int")
+                        .HasColumnName("ItemAId");
 
-                    b.Property<string>("KeyB")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("KeyB")
+                        .HasColumnType("int")
+                        .HasColumnName("ItemBId");
 
                     b.Property<bool>("Same")
                         .HasColumnType("bit");
@@ -201,17 +205,17 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Into")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("Into")
+                        .HasColumnType("int")
+                        .HasColumnName("IntoShopId");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("Name")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopId");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Into");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -227,19 +231,17 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("KeyA")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("ShopA")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopAId");
 
-                    b.Property<string>("KeyB")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("ShopB")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopBId");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("KeyA", "KeyB")
+                    b.HasIndex("ShopA", "ShopB")
                         .IsUnique();
 
                     b.ToTable("ShopDifferences");
@@ -257,10 +259,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("CategoryId");
 
-                    b.Property<string>("Merchant")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("Merchant")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopId");
 
                     b.HasKey("Id");
 
@@ -329,6 +330,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsOwner")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsRemoved")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -346,7 +350,8 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsRemoved] = 0");
 
                     b.ToTable("Users");
                 });
@@ -392,10 +397,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("CreatedBy")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<int>("CreatedBy")
+                        .HasColumnType("int")
+                        .HasColumnName("CreatedByUserId");
 
                     b.Property<string>("GroupBy")
                         .IsRequired()
@@ -412,9 +416,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<string>("Shop")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int?>("Shop")
+                        .HasColumnType("int")
+                        .HasColumnName("ShopId");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -426,7 +430,96 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("Shop");
+
                     b.ToTable("CustomCharts");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.EmailConfig", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Port")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("EmailConfigs");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.Invite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<DateTimeOffset>("ExpiresOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Invites");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.JoinRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("RequestedOn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("JoinRequests");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Domain.Household.PantryItem", b =>
@@ -440,10 +533,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("Expiry")
                         .HasColumnType("date");
 
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("Key")
+                        .HasColumnType("int")
+                        .HasColumnName("ItemId");
 
                     b.Property<string>("Location")
                         .HasMaxLength(40)
@@ -467,6 +559,8 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Key");
 
                     b.ToTable("PantryItems");
                 });
@@ -547,17 +641,19 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
-                    b.Property<string>("From")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<int>("From")
+                        .HasColumnType("int")
+                        .HasColumnName("FromUserId");
 
-                    b.Property<string>("To")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<int>("To")
+                        .HasColumnType("int")
+                        .HasColumnName("ToUserId");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("From");
+
+                    b.HasIndex("To");
 
                     b.ToTable("Settlements");
                 });
@@ -573,10 +669,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Done")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                    b.Property<int>("Key")
+                        .HasColumnType("int")
+                        .HasColumnName("ItemId");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -592,6 +687,8 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Key");
 
                     b.ToTable("ShoppingItems");
                 });
@@ -763,6 +860,50 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("PriceTimelines");
                 });
 
+            modelBuilder.Entity("ExpenseTracker.Infrastructure.Persistence.ItemRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("Items", (string)null);
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Infrastructure.Persistence.ShopRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Shops", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -784,6 +925,11 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ExpenseTracker.Domain.Bills.Bill", b =>
                 {
+                    b.HasOne("ExpenseTracker.Domain.Household.RecurringBill", null)
+                        .WithMany()
+                        .HasForeignKey("RecurringBillId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.OwnsMany("ExpenseTracker.Domain.Bills.BillCharge", "Charges", b1 =>
                         {
                             b1.Property<int>("Id")
@@ -833,13 +979,16 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                                 .HasColumnType("int")
                                 .HasColumnName("CategoryId");
 
+                            b1.Property<int?>("ItemId")
+                                .HasColumnType("int");
+
                             b1.Property<decimal?>("MarkedPrice")
                                 .HasPrecision(18, 2)
                                 .HasColumnType("decimal(18,2)");
 
-                            b1.Property<string>("MarketKey")
-                                .HasMaxLength(100)
-                                .HasColumnType("nvarchar(100)");
+                            b1.Property<int?>("MarketKey")
+                                .HasColumnType("int")
+                                .HasColumnName("MarketPriceId");
 
                             b1.Property<string>("Name")
                                 .IsRequired()
@@ -865,6 +1014,10 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                             b1.HasKey("Id");
 
                             b1.HasIndex("BillId");
+
+                            b1.HasIndex("ItemId");
+
+                            b1.HasIndex("MarketKey");
 
                             b1.ToTable("BillItems", (string)null);
 

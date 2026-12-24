@@ -4,6 +4,15 @@ export interface Member { id: number; name: string; isOwner: boolean; whatsAppNu
 /** The sign-in state. */
 export interface Session { needsSetup: boolean; user: Member | null }
 
+/** Someone waiting for the owner to let them in. */
+export interface JoinRequest { id: number; name: string; requestedOn: string }
+
+/** An invitation nobody has used yet. */
+export interface Invite { id: number; email: string; expiresOn: string; expired: boolean }
+
+/** The email account invitations are sent from. */
+export interface EmailSettings { configured: boolean; host: string | null; port: number | null; address: string | null }
+
 /** One category's budget this month. */
 export interface BudgetRow { category: string; limit: number | null; spent: number; percent: number; over: boolean }
 

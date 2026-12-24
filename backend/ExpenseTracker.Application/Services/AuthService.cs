@@ -45,12 +45,22 @@ public sealed class AuthService(IStore<AppUser> users, IPasswordHasher<AppUser> 
     /// <summary>Adds a member.</summary>
     public Task<MemberDto> AddMemberAsync(CredentialsRequest r, CancellationToken ct) => CreateAsync(r, isOwner: false, ct);
 
-    /// <summary>Removes a member; the owner cannot be removed. False when missing.</summary>
+    /// <summary>True when a member already has the name.</summary>
+    public async Task<bool> IsNameUsedAsync(string name, CancellationToken ct) => await FindByNameAsync(name, ct) is not null;
+
+    /// <summary>Adds someone who registered, with the password they chose.</summary>
+    public async Task AddApprovedAsync(JoinRequest request, CancellationToken ct)
+    {
+        if (await IsNameUsedAsync(request.Name, ct)) throw new DomainException("That name is already used.");
+        users.Add(new AppUser(request.Name, request.PasswordHash, isOwner: false));
+        await users.SaveAsync(ct);
+    }
+
+    /// <summary>Removes a member, keeping their name on what they paid; the owner cannot be removed. False when missing.</summary>
     public async Task<bool> RemoveMemberAsync(int id, CancellationToken ct)
     {
         if (await users.FindAsync(id, ct) is not { } user) return false;
-        if (user.IsOwner) throw new DomainException("The owner cannot be removed.");
-        users.Remove(user);
+        user.Remove();
         await users.SaveAsync(ct);
         return true;
     }

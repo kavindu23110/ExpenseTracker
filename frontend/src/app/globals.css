@@ -1,21 +1,29 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-manrope), var(--font-sinhala), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), var(--font-sinhala), monospace;
-  --color-ground: #f3f5f7;
-  --color-ink: #111827;
-  --color-ink-2: #374151;
-  --color-muted: #4b5563;
-  --color-line: #dde2e8;
-  --color-line-soft: #eef0f2;
-  --color-field: #c9d1d9;
-  --color-soft: #f1f3f5;
-  --color-accent: #0f766e;
-  --color-accent-soft: #e6f4f1;
-  --color-accent-ink: #134e4a;
-  --color-warn: #9a3412;
-  --color-warn-soft: #ffedd5;
+  --font-sans: var(--font-hanken), var(--font-sinhala), system-ui, sans-serif;
+  /* Amounts: the page's own typeface with digits of equal width, so columns line up. */
+  --font-figures: var(--font-hanken), var(--font-sinhala), system-ui, sans-serif;
+  --font-figures--font-feature-settings: "tnum";
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --color-ground: #f7f4f8;
+  --color-ink: #21162a;
+  --color-ink-2: #463a4f;
+  --color-muted: #695d72;
+  --color-line: #e5dee9;
+  --color-line-soft: #f0ebf3;
+  --color-field: #c9bdd0;
+  --color-soft: #f6f1f8;
+  --color-accent: #5c2366;
+  --color-accent-soft: #f2e6f5;
+  --color-accent-ink: #4e1c57;
+  /* The sidebar and the spending panel. */
+  --color-brand: #43184c;
+  --color-sun: #ffb93b;
+  --color-good: #1b6b43;
+  --color-good-soft: #dff3e7;
+  --color-warn: #a13a0b;
+  --color-warn-soft: #ffecdc;
   --color-si: #7c2d12;
 }
 
@@ -48,35 +56,56 @@ label[data-file] {
   }
 
   form > button {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
   }
+}
+
+/* The arrows hide long numbers, and the list has its own plus and minus. */
+.no-spin {
+  appearance: textfield;
+}
+
+.no-spin::-webkit-inner-spin-button {
+  display: none;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-accent);
+}
+
+button {
+  transition: background-color 0.12s, border-color 0.12s;
 }
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
 }
 
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   outline: none;
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px #ccebe6;
+  box-shadow: 0 0 0 3px #ead4ef;
 }
 
 button:focus-visible,
 a:focus-visible,
 label[data-file]:focus-within {
-  outline: 3px solid #99d5cc;
+  outline: 3px solid #c48fd0;
   outline-offset: 2px;
 }
 
-a {
-  color: var(--color-accent);
-}
+/* In the base layer, so a link styled as a button can set its own colour. */
+@layer base {
+  a {
+    color: var(--color-accent);
+  }
 
-a:hover {
-  color: #115e59;
+  a:hover {
+    color: #3a1042;
+  }
 }
 
 @keyframes sweep {
@@ -102,5 +131,9 @@ a:hover {
 @media (prefers-reduced-motion: reduce) {
   .scanline {
     animation: none;
+  }
+
+  button {
+    transition: none;
   }
 }

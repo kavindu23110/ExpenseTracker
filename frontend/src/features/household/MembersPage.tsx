@@ -2,11 +2,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Paged, usePages } from "@/components/ui/Paged";
 import { householdApi } from "./householdApi";
+import { JoinCard } from "./JoinCard";
 import type { Member } from "./types";
 import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
 import { useSaveAction } from "./useSaveAction";
-import { useSignOut } from "./useSignOut";
+
+function Avatar({ name }: { name: string }) {
+  return <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-ink">{name.slice(0, 1).toUpperCase()}</span>;
+}
 
 function WhatsAppLink({ member }: { member: Member }) {
   const [number, setNumber] = useState(member.whatsAppNumber ?? "");
@@ -27,23 +33,24 @@ function BalancesCard() {
   const add = useSaveAction(() => householdApi.addSettlement(form.from, form.to, Number(form.amount)), () => setForm({ from: "", to: "", amount: "" }));
   const remove = useSaveAction((id: number) => householdApi.removeSettlement(id));
   const settle = useSaveAction((p: { from: string; to: string; amount: number }) => householdApi.addSettlement(p.from, p.to, p.amount));
+  const pages = usePages(data?.settlements ?? []);
   if (!data) return null;
   const names = data.members.map((m) => m.member);
   return (
-    <Card label="Balances" className="max-w-2xl gap-3">
+    <Card label="Balances" className="gap-3">
       <div className="flex flex-col gap-0.5">
         <h2 className={HEADING}>Who owes whom</h2>
         <p className="text-[13px] text-muted">Bills with a &quot;paid by&quot; member are shared equally by everyone. Record a payment here when someone pays another back.</p>
       </div>
       {data.members.map((m) => (
         <div key={m.member} className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-3 text-sm">
-          <strong>{m.member}</strong>
+          <span className="flex items-center gap-3 text-[15px]"><Avatar name={m.member} /><strong className="font-semibold">{m.member}</strong></span>
           <span>Paid Rs {m.paid.toLocaleString()} · share Rs {m.share.toLocaleString()} · <strong className={m.balance < 0 ? "text-warn" : ""}>{m.balance >= 0 ? `is owed Rs ${m.balance.toLocaleString()}` : `owes Rs ${(-m.balance).toLocaleString()}`}</strong></span>
         </div>
       ))}
       {data.payments.length > 0 && (
         <div className="flex flex-col gap-1.5 text-sm">
-          <strong>To settle up</strong>
+          <h3 className="text-[15px] font-bold">To settle up</h3>
           {data.payments.map((p) => (
             <div key={`${p.from}-${p.to}`} className="flex flex-wrap items-center justify-between gap-2">
               <span>{p.from} pays {p.to} Rs {p.amount.toLocaleString()}</span>
@@ -60,13 +67,15 @@ function BalancesCard() {
       </form>
       {data.settlements.length > 0 && (
         <div className="flex flex-col gap-1.5 text-sm">
-          <strong>Recorded payments</strong>
-          {data.settlements.map((s) => (
+          <h3 className="text-[15px] font-bold">Recorded payments</h3>
+          <Paged label="Recorded payments" pages={pages} className="flex flex-col gap-1.5">
+          {pages.rows.map((s) => (
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-muted">
               <span>{s.date}: {s.from} paid {s.to} Rs {s.amount.toLocaleString()}</span>
               <button type="button" aria-label={`Delete payment from ${s.from} to ${s.to}`} disabled={remove.busy} onClick={() => { if (window.confirm("Delete this payment?")) remove.run(s.id); }} className={BUTTON}>Delete</button>
             </div>
           ))}
+          </Paged>
         </div>
       )}
       {(add.error || remove.error || settle.error) && <p role="alert" className="text-sm font-semibold text-warn">{add.error || remove.error || settle.error}</p>}
@@ -80,21 +89,15 @@ export function MembersPage({ user }: { user: Member }) {
   const [form, setForm] = useState({ name: "", password: "" });
   const add = useSaveAction(() => householdApi.addMember(form.name, form.password), () => setForm({ name: "", password: "" }));
   const remove = useSaveAction((id: number) => householdApi.removeMember(id));
-  const { signOut, signingOut } = useSignOut();
   return (
     <>
-      <h1 className="text-[32px] font-extrabold tracking-[-0.02em]">Household</h1>
-      <Card label="Members" className="max-w-2xl gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            <h2 className={HEADING}>Members</h2>
-            <p className="text-[13px] text-muted">Everyone sees and can change the same bills, budgets and lists.</p>
-          </div>
-          <button type="button" disabled={signingOut} onClick={signOut} className={BUTTON}>Sign out {user.name}</button>
-        </div>
+      <PageHeader title="Household" note="Everyone sees and can change the same bills, budgets and lists." />
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+      <Card label="Members" className="gap-3">
+        <h2 className={HEADING}>Members</h2>
         {data?.map((m) => (
           <div key={m.id} className="flex items-center justify-between gap-2 border-b border-line-soft pb-3 text-sm">
-            <span className="flex items-center gap-2"><strong>{m.name}</strong>{m.isOwner && <Badge tone="neutral">Owner</Badge>}</span>
+            <span className="flex items-center gap-3 text-[15px]"><Avatar name={m.name} /><strong className="font-semibold">{m.name}</strong>{m.isOwner && <Badge tone="neutral">Owner</Badge>}</span>
             {user.isOwner && !m.isOwner && <button type="button" disabled={remove.busy} onClick={() => { if (window.confirm(`Remove ${m.name} from the household?`)) remove.run(m.id); }} className={BUTTON}>Remove</button>}
           </div>
         ))}
@@ -108,7 +111,11 @@ export function MembersPage({ user }: { user: Member }) {
         )}
         {(add.error || remove.error) && <p role="alert" className="text-sm font-semibold text-warn">{add.error || remove.error}</p>}
       </Card>
-      <BalancesCard />
+      <div className="flex min-w-0 flex-col gap-5">
+        {user.isOwner && <JoinCard />}
+        <BalancesCard />
+      </div>
+      </div>
     </>
   );
 }

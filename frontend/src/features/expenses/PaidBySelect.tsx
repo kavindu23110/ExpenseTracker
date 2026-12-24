@@ -12,7 +12,7 @@ export function PaidBySelect({ id, value, onChange, defaultToMe = false }: { id:
   }, [defaultToMe, value, me, onChange]);
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-bold text-ink-2">Paid by</label>
+      <label htmlFor={id} className="text-[13px] font-semibold text-ink-2">Paid by</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 min-w-0 rounded-[10px] border border-field bg-white px-3 text-[15px] text-ink">
         <option value="">Not recorded</option>
         {members?.map((m) => <option key={m.id} value={m.name}>{m.name}</option>)}

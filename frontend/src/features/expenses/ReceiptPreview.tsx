@@ -11,7 +11,7 @@ export function ReceiptPreview({ draft }: { draft: BillDraft }) {
     ...draft.charges.map((c) => ({ label: (si && c.labelSi) || c.label, amount: c.amount })),
   ];
   return (
-    <div aria-label="Text read from the bill" lang={draft.lang} className="flex max-w-[340px] flex-[1_1_260px] flex-col gap-1.5 rounded-md border border-[#e5e1d8] bg-[#fffefb] p-5 font-mono text-[13px] text-[#1f2937] shadow-[0_6px_18px_rgba(17,24,39,0.08)]">
+    <div aria-label="Text read from the bill" lang={draft.lang} className="flex max-w-[340px] flex-[1_1_260px] flex-col gap-1.5 rounded-md border border-[#e5e1d8] bg-[#fffefb] p-5 font-figures text-[13px] text-[#1f2937] shadow-[0_6px_18px_rgba(17,24,39,0.08)]">
       <p className="rounded bg-[#fef3c7] px-1 py-0.5 text-center text-sm font-semibold">{si ? draft.merchantSi ?? draft.merchant : draft.merchant.toUpperCase()}</p>
       <p className="text-center text-muted">{si ? draft.addressSi ?? draft.address : draft.address}</p>
       <p className="text-center text-muted">{si ? "බිල් අංකය" : "Bill"} {draft.billNo}</p>

@@ -68,7 +68,7 @@ Bills, including their images, live in the local `ExpenseTracker` database, so b
 
 ## Household features
 
-The first visit creates the owner account; the owner adds members under Household. Everyone shares the same data. Tabs cover budgets, recurring bills, savings goals, your own price history, pantry and shopping list.
+The first visit creates the owner account. Others join in one of three ways: the owner adds them under Household, they follow an emailed invitation (the link works once, for 7 days), or they choose Register on the sign-in page and wait for the owner to approve them. Invitations are sent from the email account the owner enters under Settings (its password is encrypted; Gmail needs an app password), and their link opens the address the owner was using when sending it. Everyone shares the same data. Tabs cover budgets, recurring bills, savings goals, your own price history, pantry and shopping list.
 
 ## Restart
 
@@ -94,6 +94,8 @@ They start their own copy of the app (API on 5300, web on 3300) against a separa
 - `ExpenseTracker.Infrastructure`: EF Core, seeds and the `ClaudeBillReaderAdapter`.
 - `ExpenseTracker.Api`: HTTP endpoints only.
 
-Categories live in one `Categories` table (built-in and household-added, with a flag for which fill the pantry). Bills, items, budgets, recurring bills, item rules, learned shops, charts and inflation rates link to it by `CategoryId`; `CategoryRegistry` maps names to Ids so the domain can keep working with names. Every table has an `Id` primary key.
+Categories live in one `Categories` table (built-in and household-added, with a flag for which fill the pantry). Bills, items, budgets, recurring bills, item rules, learned shops, charts and inflation rates link to it by `CategoryId`. Shops (`Shops`), item names (`Items`), members (`Users`) and market prices are linked by Id the same way, and a payment links to its recurring bill. `NameRegistry` maps names to Ids so the domain can keep working with names; new shop and item names get their row when they are first saved. Every table has an `Id` primary key.
+
+Removing a member only marks the row (`Users.IsRemoved`), so the bills and payments they made keep their name.
 
 Limits are in `appsettings.json` under `Bills`. Inflation, market prices and timelines are rows in the database and do not update themselves.

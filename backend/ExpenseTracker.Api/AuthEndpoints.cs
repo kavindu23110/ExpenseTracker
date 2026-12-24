@@ -7,11 +7,12 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace ExpenseTracker.Api;
 
-/// <summary>Routes for signing in and managing household members.</summary>
+/// <summary>Routes for signing in and signing up and managing household members.</summary>
 public static class AuthEndpoints
 {
     public const string OwnerRole = "owner";
     public const string SignInLimit = "sign-in";
+    public const string JoinLimit = "join";
 
     /// <summary>Maps the routes.</summary>
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
@@ -28,9 +29,14 @@ public static class AuthEndpoints
             return Results.Ok(member);
         }).RequireRateLimiting(SignInLimit);
 
-        auth.MapPost("/login", async (CredentialsRequest r, HttpContext http, AuthService s, CancellationToken ct) =>
+        auth.MapPost("/login", async (CredentialsRequest r, HttpContext http, AuthService s, JoinService join, CancellationToken ct) =>
         {
-            if (await s.SignInAsync(r, ct) is not { } member) return Results.Problem(detail: "That name or password is not right.", statusCode: StatusCodes.Status401Unauthorized);
+            if (await s.SignInAsync(r, ct) is not { } member)
+            {
+                var detail = await join.IsWaitingAsync(r, ct) ? "The owner has not approved your account yet." : "That name or password is not right.";
+                return Results.Problem(detail: detail, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
             await SignInAsync(http, member);
             return Results.Ok(member);
         }).RequireRateLimiting(SignInLimit);
@@ -41,11 +47,33 @@ public static class AuthEndpoints
             return Results.NoContent();
         });
 
+        auth.MapPost("/register", async (CredentialsRequest r, JoinService s, CancellationToken ct) => { await s.RegisterAsync(r, ct); return Results.NoContent(); }).RequireRateLimiting(JoinLimit);
+        auth.MapPost("/invites/accept", async (AcceptInviteRequest r, HttpContext http, JoinService s, CancellationToken ct) =>
+        {
+            var member = await s.AcceptInviteAsync(r, ct);
+            await SignInAsync(http, member);
+            return Results.Ok(member);
+        }).RequireRateLimiting(JoinLimit);
+
         var owner = new AuthorizeAttribute { Roles = OwnerRole };
         auth.MapGet("/members", (AuthService s, CancellationToken ct) => s.ListAsync(ct)).RequireAuthorization();
         auth.MapPost("/members", async (CredentialsRequest r, AuthService s, CancellationToken ct) => Results.Ok(await s.AddMemberAsync(r, ct))).RequireAuthorization(owner);
         auth.MapPut("/members/{id:int}/whatsapp", async (int id, LinkWhatsAppRequest r, AuthService s, CancellationToken ct) => await s.LinkWhatsAppAsync(id, r.Number, ct) ? Results.NoContent() : Results.NotFound()).RequireAuthorization(owner);
         auth.MapDelete("/members/{id:int}", async (int id, AuthService s, CancellationToken ct) => await s.RemoveMemberAsync(id, ct) ? Results.NoContent() : Results.NotFound()).RequireAuthorization(owner);
+
+        auth.MapGet("/requests", (JoinService s, CancellationToken ct) => s.ListRequestsAsync(ct)).RequireAuthorization(owner);
+        auth.MapPost("/requests/{id:int}/approve", async (int id, JoinService s, CancellationToken ct) => await s.ApproveAsync(id, ct) ? Results.NoContent() : Results.NotFound()).RequireAuthorization(owner);
+        auth.MapDelete("/requests/{id:int}", async (int id, JoinService s, CancellationToken ct) => await s.DeclineAsync(id, ct) ? Results.NoContent() : Results.NotFound()).RequireAuthorization(owner);
+
+        auth.MapGet("/invites", (JoinService s, CancellationToken ct) => s.ListInvitesAsync(ct)).RequireAuthorization(owner);
+        auth.MapPost("/invites", async (InviteRequest r, ClaimsPrincipal user, JoinService s, CancellationToken ct) => { await s.InviteAsync(r, user.Identity?.Name ?? "Someone", ct); return Results.NoContent(); }).RequireAuthorization(owner);
+        auth.MapDelete("/invites/{id:int}", async (int id, JoinService s, CancellationToken ct) => await s.CancelInviteAsync(id, ct) ? Results.NoContent() : Results.NotFound()).RequireAuthorization(owner);
+
+        var email = app.MapGroup("/api/settings/email").RequireAuthorization(owner);
+        email.MapGet("", (EmailService s, CancellationToken ct) => s.GetSettingsAsync(ct));
+        email.MapPut("", async (SaveEmailConfigRequest r, EmailService s, CancellationToken ct) => { await s.SaveAsync(r, ct); return Results.NoContent(); });
+        email.MapDelete("", async (EmailService s, CancellationToken ct) => { await s.ClearAsync(ct); return Results.NoContent(); });
+        email.MapPost("/test", async (EmailService s, CancellationToken ct) => { await s.SendTestAsync(ct); return Results.NoContent(); });
     }
 
     /// <summary>Reads the signed-in member's id.</summary>

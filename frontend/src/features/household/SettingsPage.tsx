@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmailSettingsCard } from "./EmailSettingsCard";
 import { householdApi } from "./householdApi";
 import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
 import { useSaveAction } from "./useSaveAction";
@@ -10,7 +12,7 @@ type Result = { ok: boolean; message: string };
 
 function Outcome({ result }: { result: Result | null }) {
   if (!result) return null;
-  return <p role="status" className={`rounded-[10px] px-4 py-3 text-sm font-semibold ${result.ok ? "bg-accent-soft text-accent-ink" : "bg-warn-soft text-warn"}`}>{result.message}</p>;
+  return <p role="status" className={`rounded-[10px] px-4 py-3 text-sm font-semibold ${result.ok ? "bg-good-soft text-good" : "bg-warn-soft text-warn"}`}>{result.message}</p>;
 }
 
 const EMPTY_CONFIG = { verifyToken: "", appSecret: "", accessToken: "", phoneNumberId: "" };
@@ -42,19 +44,17 @@ export function SettingsPage() {
   const error = check.error || send.error || saveConfig.error || clearConfig.error;
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[32px] font-extrabold tracking-[-0.02em]">Settings</h1>
-        <p className="text-[15px] text-muted">Set up and test the WhatsApp number that receives bills. Saved secrets are encrypted and never shown again.</p>
-      </div>
+      <PageHeader title="Settings" note="The email account that sends invitations and the WhatsApp number that receives bills. Saved secrets are encrypted and never shown again." />
       {error && <p role="alert" className="rounded-[10px] bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">{error}</p>}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
       <Card label="WhatsApp settings" className="gap-3">
-        <h2 className={HEADING}>Setup</h2>
+        <h2 className={HEADING}>WhatsApp</h2>
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); saveConfig.run(undefined); }}>
           {FIELDS.map((f) => {
             const present = data.settings.find((s) => s.name === f.setting)?.present;
             return (
               <div key={f.key} className="flex flex-col gap-1">
-                <span className="flex items-center justify-between gap-2"><label htmlFor={`wa-${f.key}`} className="text-[13px] font-bold text-ink-2">{f.label}</label><Badge tone={present ? "good" : "bad"}>{present ? "Set" : "Missing"}</Badge></span>
+                <span className="flex items-center justify-between gap-2"><label htmlFor={`wa-${f.key}`} className="text-[13px] font-semibold text-ink-2">{f.label}</label><Badge tone={present ? "good" : "bad"}>{present ? "Set" : "Missing"}</Badge></span>
                 <input id={`wa-${f.key}`} type={f.secret ? "password" : "text"} autoComplete="off" placeholder={present ? "Leave blank to keep" : undefined} value={config[f.key]} onChange={(e) => setConfig({ ...config, [f.key]: e.target.value })} className={INPUT} />
               </div>
             );
@@ -65,15 +65,17 @@ export function SettingsPage() {
         <p className="text-sm text-ink-2">In Meta, set the callback URL to <code className="font-mono break-all">https://your-hostname/api/whatsapp/webhook</code> with the same verify token, and subscribe to <code className="font-mono">messages</code>.</p>
         <p className="text-sm text-ink-2">Linked members: <strong>{data.linkedMembers}</strong>. Link numbers under Household.</p>
       </Card>
+      <div className="flex min-w-0 flex-col gap-5">
+      <EmailSettingsCard />
       <Card label="Connection test" className="gap-3">
-        <h2 className={HEADING}>Connection</h2>
+        <h2 className={HEADING}>WhatsApp connection</h2>
         <p className="text-[15px] text-muted">Asks Meta whether the access token and phone number ID work.</p>
         <button type="button" disabled={check.busy || !data.configured} onClick={() => check.run(undefined)} className={`${PRIMARY} self-start`}>{check.busy ? "Checking…" : "Test connection"}</button>
         {!data.configured && <p className="text-sm text-muted">Add the missing settings above first.</p>}
         <Outcome result={connection} />
       </Card>
       <Card label="Message test" className="gap-3">
-        <h2 className={HEADING}>Test message</h2>
+        <h2 className={HEADING}>WhatsApp test message</h2>
         <p className="text-[15px] text-muted">Message the business number from your phone first. WhatsApp only lets it send free-form replies within 24 hours of your last message.</p>
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); send.run(undefined); }}>
           <label className={LABEL}>Send to<input required inputMode="tel" autoComplete="off" placeholder="94771234567" value={number} onChange={(e) => setNumber(e.target.value)} className={INPUT} /></label>
@@ -87,6 +89,8 @@ export function SettingsPage() {
         <p className="text-sm font-semibold">{data.lastReceived ? `Last received: ${new Date(data.lastReceived).toLocaleString()}` : "Nothing received since the app started."}</p>
         <button type="button" onClick={() => refetch()} className={`${BUTTON} self-start`}>Refresh</button>
       </Card>
+      </div>
+      </div>
     </>
   );
 }

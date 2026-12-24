@@ -23,8 +23,8 @@ export function ScanProgress({ fileName, step, lang }: { fileName: string; step:
       </div>
       <div className="flex flex-[1_1_260px] flex-col gap-3.5">
         <div className="flex flex-col gap-1">
-          <h2 className="text-xl font-extrabold">Reading your bill…</h2>
-          <p className="font-mono text-sm break-all text-muted">{fileName}</p>
+          <h2 className="text-lg font-bold">Reading your bill…</h2>
+          <p className="font-figures text-sm break-all text-muted">{fileName}</p>
         </div>
         <ol role="status" className="flex flex-col gap-2.5">
           {steps.map((label, i) => (

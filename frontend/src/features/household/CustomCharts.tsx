@@ -32,7 +32,7 @@ function BarsView({ points, measure, groupBy }: { points: ChartPoint[]; measure:
         <li key={p.label} className="group flex flex-col gap-1" title={`${labelOf(groupBy, p.label)}: ${valueOf(measure, p.value)}`}>
           <div className="flex justify-between gap-3 text-sm">
             <span className="min-w-0 font-semibold">{labelOf(groupBy, p.label)}</span>
-            <span className="flex-none font-mono">{valueOf(measure, p.value)}</span>
+            <span className="flex-none font-figures">{valueOf(measure, p.value)}</span>
           </div>
           <div className="h-2.5 rounded-r bg-line-soft">
             <div className={`h-2.5 rounded-r ${p.label === "Other" ? "bg-[#9ca3af]" : "bg-accent"} group-hover:opacity-80`} style={{ width: `${Math.max((p.value / top) * 100, p.value > 0 ? 1 : 0)}%` }} />
@@ -78,7 +78,7 @@ function PieView({ points, measure, groupBy }: { points: ChartPoint[]; measure: 
         {slices.map((s) => (
           <li key={s.label} className="flex items-center justify-between gap-3" onMouseEnter={() => setHover(s.label)} onMouseLeave={() => setHover(null)}>
             <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="size-3 flex-none rounded-sm" style={{ background: s.color }} /><span className="min-w-0 font-semibold">{labelOf(groupBy, s.label)}</span></span>
-            <span className="flex-none font-mono">{valueOf(measure, s.value)} · {Math.round((s.value / total) * 100)}%</span>
+            <span className="flex-none font-figures">{valueOf(measure, s.value)} · {Math.round((s.value / total) * 100)}%</span>
           </li>
         ))}
       </ul>
@@ -96,15 +96,15 @@ function LineView({ points, measure, groupBy }: { points: ChartPoint[]; measure:
   const h = hover == null ? null : points[hover];
   return (
     <div className="flex flex-col gap-2">
-      <p className="h-5 text-sm" aria-live="polite">{h ? <><strong>{labelOf(groupBy, h.label)}</strong>: <span className="font-mono">{valueOf(measure, h.value)}</span></> : <span className="text-muted">Highest: {valueOf(measure, top)}</span>}</p>
+      <p className="h-5 text-sm" aria-live="polite">{h ? <><strong>{labelOf(groupBy, h.label)}</strong>: <span className="font-figures">{valueOf(measure, h.value)}</span></> : <span className="text-muted">Highest: {valueOf(measure, top)}</span>}</p>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={points.map((p) => `${labelOf(groupBy, p.label)} ${valueOf(measure, p.value)}`).join(", ")} onMouseLeave={() => setHover(null)}>
         <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="#dde2e8" />
         <line x1={L} x2={W - R} y1={y(top)} y2={y(top)} stroke="#eef0f2" />
         {h && <line x1={x(hover!)} x2={x(hover!)} y1={T} y2={y(0)} stroke="#c9d1d9" />}
-        <polyline fill="none" stroke="#0f766e" strokeWidth={2} strokeLinejoin="round" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} />
+        <polyline fill="none" stroke="#5c2366" strokeWidth={2} strokeLinejoin="round" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} />
         {points.map((p, i) => (
           <g key={p.label}>
-            <circle cx={x(i)} cy={y(p.value)} r={hover === i ? 5 : 4} fill="#0f766e" stroke="#fff" strokeWidth={2} />
+            <circle cx={x(i)} cy={y(p.value)} r={hover === i ? 5 : 4} fill="#5c2366" stroke="#fff" strokeWidth={2} />
             {i % step === 0 && <text x={x(i)} y={H - 8} textAnchor="middle" className="fill-[#4b5563] text-[11px]">{labelOf(groupBy, p.label).slice(0, 10)}</text>}
             <rect x={x(i) - (W - L - R) / Math.max(points.length, 1) / 2} y={0} width={(W - L - R) / Math.max(points.length, 1)} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />
           </g>
@@ -120,7 +120,7 @@ function TableView({ points, measure, groupBy }: { points: ChartPoint[]; measure
   return (
     <table className="w-full text-sm">
       <thead><tr className="border-b border-line text-left text-muted"><th scope="col" className="py-1.5 font-semibold">{group}</th><th scope="col" className="py-1.5 text-right font-semibold">{what}</th></tr></thead>
-      <tbody>{points.map((p) => <tr key={p.label} className="border-b border-line-soft"><td className="py-1.5">{labelOf(groupBy, p.label)}</td><td className="py-1.5 text-right font-mono">{valueOf(measure, p.value)}</td></tr>)}</tbody>
+      <tbody>{points.map((p) => <tr key={p.label} className="border-b border-line-soft"><td className="py-1.5">{labelOf(groupBy, p.label)}</td><td className="py-1.5 text-right font-figures">{valueOf(measure, p.value)}</td></tr>)}</tbody>
     </table>
   );
 }
@@ -156,7 +156,7 @@ function Builder({ initial, id, onDone }: { initial: ChartDesign; id: number | n
   });
   const groups = d.measure === "qty" ? GROUPS.filter(([k]) => k === "item") : GROUPS;
   return (
-    <form className="flex flex-col gap-4 rounded-[10px] border border-line-soft bg-[#f8fafb] p-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+    <form className="flex flex-col gap-4 rounded-[10px] border border-line-soft bg-soft p-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <label className={LABEL}>Title<input required maxLength={80} placeholder="Groceries by shop" value={d.title} onChange={(e) => set({ title: e.target.value })} className={INPUT} /></label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Select label="Measure" value={d.measure} options={MEASURES} onChange={(v) => set({ measure: v })} />
@@ -168,7 +168,7 @@ function Builder({ initial, id, onDone }: { initial: ChartDesign; id: number | n
         {d.groupBy !== "month" && <label className={LABEL}>Show top<input type="number" min={1} max={25} value={d.top} onChange={(e) => set({ top: Math.min(25, Math.max(1, Number(e.target.value) || 1)) })} className={`${INPUT} w-24`} /></label>}
       </div>
       <div className="rounded-[10px] border border-line bg-white p-4">
-        <p className="mb-3 text-[13px] font-bold text-ink-2">Preview</p>
+        <p className="mb-3 text-[13px] font-semibold text-ink-2">Preview</p>
         {preview.isError ? <p role="alert" className="text-sm font-semibold text-warn">{(preview.error as Error).message}</p>
           : preview.data ? <ChartView type={d.chartType} measure={debounced.measure} groupBy={debounced.groupBy} points={preview.data} />
           : <p role="status" className="text-sm text-muted">Working it out…</p>}

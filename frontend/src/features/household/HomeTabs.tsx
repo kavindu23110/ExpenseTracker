@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Ellipsis, ListChecks, LogOut, ReceiptText, Tag, Wallet } from "lucide-react";
-import { useState } from "react";
+import { ChartColumn, Ellipsis, ListChecks, LogOut, Package, Plus, ReceiptText, Settings, Tag, Users, Wallet, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { ExpensesPage } from "@/features/expenses/ExpensesPage";
 import { householdApi } from "./householdApi";
 import { MembersPage } from "./MembersPage";
@@ -11,100 +11,147 @@ import { SettingsPage } from "./SettingsPage";
 import { StatisticsPage } from "./StatisticsPage";
 import { ToBuyPage } from "./ToBuyPage";
 import type { Member } from "./types";
+import { goTo, useHash } from "./useHash";
 import { useSignOut } from "./useSignOut";
 
-const TABS = [
-  { id: "expenses", name: "Expenses" },
-  { id: "statistics", name: "Statistics" },
-  { id: "planning", name: "Budgets & bills" },
-  { id: "prices", name: "Prices" },
-  { id: "tobuy", name: "To buy" },
-  { id: "pantry", name: "Pantry" },
-  { id: "members", name: "Household" },
-  { id: "settings", name: "Settings" },
-];
+type Tab = { id: string; name: string; short?: string; icon: LucideIcon };
 
-const PHONE_TABS = [
+const MONEY: Tab[] = [
   { id: "expenses", name: "Expenses", icon: ReceiptText },
-  { id: "planning", name: "Budgets", icon: Wallet },
-  { id: "tobuy", name: "To buy", icon: ListChecks },
+  { id: "statistics", name: "Statistics", icon: ChartColumn },
+  { id: "planning", name: "Budgets & bills", short: "Budgets", icon: Wallet },
   { id: "prices", name: "Prices", icon: Tag },
 ];
-const MORE_TABS = TABS.filter((t) => !PHONE_TABS.some((p) => p.id === t.id));
+const HOME: Tab[] = [
+  { id: "tobuy", name: "To buy", icon: ListChecks },
+  { id: "pantry", name: "Pantry", icon: Package },
+  { id: "members", name: "Household", icon: Users },
+  { id: "settings", name: "Settings", icon: Settings },
+];
+const TABS = [...MONEY, ...HOME];
+const PHONE_START = ["expenses", "tobuy"];
+const PHONE_END = ["planning"];
 
-/** The navigation between the app's pages. */
+function Count({ value, label, warn }: { value: number; label: string; warn?: boolean }) {
+  if (value === 0) return null;
+  return <span aria-label={`${value} ${label}`} className={`rounded-full px-1.5 text-xs leading-5 font-bold ${warn ? "bg-sun text-ink" : "bg-white/20 text-white"}`}>{value}</span>;
+}
+
+/** The navigation between the app's pages: a sidebar on wide screens, a bottom bar on small ones. */
 export function HomeTabs({ user }: { user: Member }) {
-  const [tab, setTab] = useState("expenses");
-  const tabs = TABS.filter((t) => t.id !== "settings" || user.isOwner);
+  const hash = useHash();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [addRequest, setAddRequest] = useState(0);
   const { signOut, signingOut } = useSignOut();
+  const allowed = (t: Tab) => t.id !== "settings" || user.isOwner;
+  const current = TABS.find((t) => t.id === hash && allowed(t)) ?? TABS[0];
+  const tab = current.id;
+  useEffect(() => { document.title = `${current.name} · Expense tracker`; }, [current.name]);
+
   const open = (id: string) => {
-    setTab(id);
+    goTo(id);
     setMoreOpen(false);
-    window.scrollTo(0, 0);
+  };
+  const addBill = () => {
+    open("expenses");
+    setAddRequest((n) => n + 1);
   };
   const { data: planning } = useQuery({ queryKey: ["planning"], queryFn: householdApi.planning });
   const { data: pantry } = useQuery({ queryKey: ["pantry"], queryFn: householdApi.pantry });
-  const reminders = planning?.remindersDue ?? 0;
-  const toBuy = pantry?.shopping.filter((s) => !s.done).length ?? 0;
+  const { data: requests } = useQuery({ queryKey: ["join-requests"], queryFn: householdApi.joinRequests, enabled: user.isOwner });
+  const waiting = <Count value={requests?.length ?? 0} label="waiting to join" warn />;
+  const counts: Record<string, React.ReactNode> = {
+    tobuy: <Count value={pantry?.shopping.filter((s) => !s.done).length ?? 0} label="items to buy" />,
+    planning: <Count value={planning?.remindersDue ?? 0} label="bills need attention" warn />,
+    members: waiting,
+  };
+
+  const sideGroup = (title: string, tabs: Tab[]) => (
+    <div className="flex flex-col gap-0.5">
+      <p className="px-3 pb-1 text-[13px] text-white/65">{title}</p>
+      {tabs.filter(allowed).map((t) => (
+        <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-left text-[15px] font-semibold ${tab === t.id ? "bg-white text-brand" : "text-white/90 hover:bg-white/10"}`}>
+          <t.icon size={19} aria-hidden />
+          {t.name}
+          <span className={`ml-auto ${tab === t.id ? "[&>span]:bg-accent-soft [&>span]:text-accent-ink" : ""}`}>{counts[t.id]}</span>
+        </button>
+      ))}
+    </div>
+  );
+  const phoneTab = (id: string) => {
+    const t = TABS.find((x) => x.id === id)!;
+    return (
+      <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => open(id)} className={`relative flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${tab === id ? "text-accent" : "text-muted"}`}>
+        <t.icon size={22} strokeWidth={tab === id ? 2.4 : 2} aria-hidden />
+        {t.short ?? t.name}
+        <span className="absolute top-1 left-1/2 ml-2 [&>span]:bg-sun [&>span]:text-ink">{counts[id]}</span>
+      </button>
+    );
+  };
+  const moreTabs = TABS.filter((t) => allowed(t) && ![...PHONE_START, ...PHONE_END].includes(t.id));
+
   return (
-    <>
-      <nav aria-label="Main" className="hidden border-b border-line bg-white px-6 sm:block">
-        <div className="mx-auto flex max-w-[1280px] items-center gap-3">
-          <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-2">
-            {tabs.map((t) => (
-              <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`inline-flex min-h-11 flex-none items-center gap-2 rounded-[10px] px-3.5 text-sm ${tab === t.id ? "bg-ink font-bold text-white" : "font-semibold text-ink-2"}`}>
-                {t.name}
-                {t.id === "tobuy" && toBuy > 0 && <span aria-label={`${toBuy} items to buy`} className="rounded-full bg-soft px-1.5 text-xs font-bold text-ink">{toBuy}</span>}
-                {t.id === "planning" && reminders > 0 && <span aria-label={`${reminders} bills need attention`} className="rounded-full bg-warn-soft px-1.5 text-xs font-bold text-warn">{reminders}</span>}
-              </button>
-            ))}
-          </div>
-          <button type="button" title={`Signed in as ${user.name}`} disabled={signingOut} onClick={signOut} className="inline-flex min-h-11 flex-none items-center gap-2 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold text-ink-2 disabled:opacity-50">
-            <LogOut size={18} aria-hidden />
+    <div className="lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
+      <nav aria-label="Main" className="sticky top-0 hidden h-screen flex-col gap-5 overflow-y-auto bg-brand px-3 py-5 text-white lg:flex">
+        <p className="px-3 text-lg font-bold tracking-[-0.01em]">Expense tracker</p>
+        <button type="button" onClick={addBill} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sun text-[15px] font-bold text-ink hover:bg-[#ffc95f]">
+          <Plus size={20} aria-hidden />
+          Add a bill
+        </button>
+        {sideGroup("Money", MONEY)}
+        {sideGroup("Home", HOME)}
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-white/15 pt-3">
+          <p className="truncate px-3 text-sm text-white/75">{user.name}</p>
+          <button type="button" disabled={signingOut} onClick={signOut} className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-left text-[15px] font-semibold text-white/90 hover:bg-white/10">
+            <LogOut size={19} aria-hidden />
             Sign out
           </button>
         </div>
       </nav>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+
+      <main className="min-h-screen min-w-0 px-4 pt-5 pb-28 sm:px-6 sm:pt-8 lg:px-8 lg:pb-16">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-5">
+          {tab === "expenses" && <ExpensesPage addRequest={addRequest} />}
+          {tab === "statistics" && <StatisticsPage />}
+          {tab === "settings" && <SettingsPage />}
+          {tab === "planning" && <PlanningPage />}
+          {tab === "prices" && <PricesPage />}
+          {tab === "tobuy" && <ToBuyPage />}
+          {tab === "pantry" && <PantryPage />}
+          {tab === "members" && <MembersPage user={user} />}
+        </div>
+      </main>
+
+      {moreOpen && <button type="button" aria-label="Close menu" onClick={() => setMoreOpen(false)} className="fixed inset-0 z-20 bg-ink/40 lg:hidden" />}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {moreOpen && (
           <div className="flex flex-col border-b border-line p-2">
-            {MORE_TABS.filter((t) => t.id !== "settings" || user.isOwner).map((t) => <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`min-h-12 rounded-[10px] px-4 text-left text-[15px] ${tab === t.id ? "bg-ink font-bold text-white" : "font-semibold text-ink-2"}`}>{t.name}</button>)}
-            <button type="button" disabled={signingOut} onClick={signOut} className="inline-flex min-h-12 items-center gap-2 rounded-[10px] px-4 text-left text-[15px] font-semibold text-ink-2 disabled:opacity-50">
-              <LogOut size={18} aria-hidden />
+            {moreTabs.map((t) => (
+              <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`flex min-h-12 items-center gap-3 rounded-[10px] px-4 text-left text-base font-semibold ${tab === t.id ? "bg-accent-soft text-accent-ink" : "text-ink-2"}`}>
+                <t.icon size={20} aria-hidden />
+                {t.name}
+                <span className="ml-auto">{counts[t.id]}</span>
+              </button>
+            ))}
+            <button type="button" disabled={signingOut} onClick={signOut} className="flex min-h-12 items-center gap-3 rounded-[10px] px-4 text-left text-base font-semibold text-ink-2">
+              <LogOut size={20} aria-hidden />
               Sign out
             </button>
           </div>
         )}
-        <div className="grid grid-cols-5">
-          {PHONE_TABS.map((t) => (
-            <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${tab === t.id ? "font-bold text-accent" : "font-semibold text-muted"}`}>
-              <t.icon size={21} aria-hidden />
-              {t.name}
-              {t.id === "tobuy" && toBuy > 0 && <span aria-label={`${toBuy} items to buy`} className="absolute top-1 left-1/2 ml-1.5 rounded-full bg-accent px-1.5 text-[10px] font-bold text-white">{toBuy}</span>}
-              {t.id === "planning" && reminders > 0 && <span aria-label={`${reminders} bills need attention`} className="absolute top-1 left-1/2 ml-1.5 rounded-full bg-warn px-1.5 text-[10px] font-bold text-white">{reminders}</span>}
-            </button>
-          ))}
-          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${moreOpen || MORE_TABS.some((t) => t.id === tab) ? "font-bold text-accent" : "font-semibold text-muted"}`}>
-            <Ellipsis size={21} aria-hidden />
+        <div className="mx-auto grid max-w-lg grid-cols-5">
+          {PHONE_START.map(phoneTab)}
+          <button type="button" onClick={addBill} className="flex min-h-15 items-center justify-center" aria-label="Add a bill">
+            <span className="flex size-12 items-center justify-center rounded-full bg-accent text-white"><Plus size={24} aria-hidden /></span>
+          </button>
+          {PHONE_END.map(phoneTab)}
+          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} className={`relative flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${moreOpen || moreTabs.some((t) => t.id === tab) ? "text-accent" : "text-muted"}`}>
+            <Ellipsis size={22} aria-hidden />
             More
+            <span className="absolute top-1 left-1/2 ml-2">{waiting}</span>
           </button>
         </div>
       </nav>
-      {tab === "expenses" && <ExpensesPage />}
-      {tab !== "expenses" && (
-        <main className="min-h-screen px-4 pt-5 pb-28 sm:px-6 sm:pt-8 sm:pb-16">
-          <div className="mx-auto flex max-w-[1280px] flex-col gap-6">
-            {tab === "statistics" && <StatisticsPage />}
-            {tab === "settings" && user.isOwner && <SettingsPage />}
-            {tab === "planning" && <PlanningPage />}
-            {tab === "prices" && <PricesPage />}
-            {tab === "tobuy" && <ToBuyPage />}
-            {tab === "pantry" && <PantryPage />}
-            {tab === "members" && <MembersPage user={user} />}
-          </div>
-        </main>
-      )}
-    </>
+    </div>
   );
 }

@@ -40,7 +40,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddFixedWindowLimiter(AuthEndpoints.SignInLimit, l => { l.PermitLimit = 10; l.Window = TimeSpan.FromMinutes(1); });
+    foreach (var limit in new[] { AuthEndpoints.SignInLimit, AuthEndpoints.JoinLimit })
+        o.AddFixedWindowLimiter(limit, l => { l.PermitLimit = 10; l.Window = TimeSpan.FromMinutes(1); });
 });
 
 var app = builder.Build();

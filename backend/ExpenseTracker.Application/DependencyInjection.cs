@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<AlertService>();
         services.AddScoped<CustomChartService>();
         services.AddScoped<AuthService>();
+        services.AddScoped<EmailService>();
+        services.AddScoped<JoinService>();
         services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
         return services;
     }

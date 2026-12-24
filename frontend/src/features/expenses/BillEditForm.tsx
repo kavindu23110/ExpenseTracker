@@ -46,7 +46,7 @@ export function BillEditForm({ bill, categories, onDone }: { bill: BillDetail; c
         <PaidBySelect id={`e-paid-by-${bill.id}`} value={paidBy} onChange={setPaidBy} />
       </div>
       {lines.map((l, i) => (
-        <fieldset key={i} className="grid grid-cols-3 items-end gap-3 rounded-[10px] border border-line-soft bg-[#f8fafb] p-3">
+        <fieldset key={i} className="grid grid-cols-3 items-end gap-3 rounded-[10px] border border-line-soft bg-soft p-3">
           <legend className="sr-only">Line {i + 1}</legend>
           <div className="col-span-3 flex flex-col gap-1">
             <TextField id={`e-name-${bill.id}-${i}`} label="Item" required value={l.name} onChange={(e) => setLine(i, { name: e.target.value, nameSi: null, marketKey: null })} />
@@ -60,7 +60,7 @@ export function BillEditForm({ bill, categories, onDone }: { bill: BillDetail; c
         </fieldset>
       ))}
       <button type="button" onClick={() => setLines([...lines, NEW_LINE])} className="min-h-11 self-start rounded-[10px] border border-field bg-white px-4 text-sm font-semibold">Add another item</button>
-      {!bill.scanned && <p className="flex justify-between gap-3 border-t border-line pt-3 text-lg font-extrabold">Total <span className="font-mono">{money2(computed)}</span></p>}
+      {!bill.scanned && <p className="flex justify-between gap-3 border-t border-line pt-3 text-lg font-bold">Total <span className="font-figures">{money2(computed)}</span></p>}
       {bill.scanned && <TextField id={`e-total-${bill.id}`} label="Total (Rs)" type="number" min="0" step="any" required mono value={total} onChange={(e) => setTotal(e.target.value)} />}
       {bill.scanned && computed !== parseFloat(total) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] bg-warn-soft px-4 py-2 text-sm font-semibold text-warn">

@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Bar } from "@/components/ui/Bar";
 import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { money, monthYear, shortDate } from "@/lib/format";
+import { CategoryIcon } from "@/components/ui/CategoryIcon";
 import { householdApi } from "./householdApi";
 import { RecurringBillEditForm } from "./RecurringBillEditForm";
 import type { BudgetRow, Goal, Planning, RecurringBill } from "./types";
@@ -24,9 +27,9 @@ function BudgetLine({ row }: { row: BudgetRow }) {
   return (
     <div className="flex flex-col gap-1.5 border-b border-line-soft py-3 last:border-0">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <strong>{row.category}</strong>
+        <span className="flex items-center gap-2.5"><span className="text-accent"><CategoryIcon category={row.category} /></span><strong className="font-semibold">{row.category}</strong></span>
         <span className="flex items-center gap-2">
-          <span className="font-mono">{money(row.spent)}{row.limit != null && ` of ${money(row.limit)}`}</span>
+          <span className="font-figures">{money(row.spent)}{row.limit != null && ` of ${money(row.limit)}`}</span>
           {row.over && <Badge tone="bad">Over budget</Badge>}
           <button type="button" aria-label={`Set budget for ${row.category}`} onClick={() => { setLimit(row.limit?.toString() ?? ""); setEditing(!editing); }} className={BUTTON}>{row.limit == null ? "Set" : "Change"}</button>
         </span>
@@ -55,7 +58,7 @@ function GoalCard({ goal }: { goal: Goal }) {
         <span className="text-[13px] text-muted">by {shortDate(goal.dueDate)} {goal.dueDate.slice(0, 4)}</span>
       </div>
       <Bar percent={Math.min(100, goal.percent)} />
-      <p className="text-sm"><span className="font-mono">{money(goal.saved)}</span> of <span className="font-mono">{money(goal.target)}</span>{goal.monthlyNeeded > 0 && <> · set aside <strong className="font-mono">{money(goal.monthlyNeeded)}</strong> a month</>}</p>
+      <p className="text-sm"><span className="font-figures">{money(goal.saved)}</span> of <span className="font-figures">{money(goal.target)}</span>{goal.monthlyNeeded > 0 && <> · set aside <strong className="font-figures">{money(goal.monthlyNeeded)}</strong> a month</>}</p>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); add.run(Number(amount)); }}>
         <input required type="number" step="any" aria-label={`Amount for ${goal.name}`} placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${INPUT} w-32`} />
         <button type="submit" disabled={add.busy} className={BUTTON}>Add saving</button>
@@ -94,7 +97,7 @@ function BillLine({ bill, month, categories }: { bill: RecurringBill; month: str
         {bill.upcoming.map((u) => <span key={u.month} className="text-[13px] text-muted">From {monthYear(`${u.month}-01`)}: {money(u.amount)}, due day {u.dayOfMonth}, {u.category}</span>)}
       </div>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); pay.run(undefined); }}>
-        {bill.status === "paid" ? <span className="font-mono text-sm">{money(bill.amount)} usual</span> : (
+        {bill.status === "paid" ? <span className="font-figures text-sm">{money(bill.amount)} usual</span> : (
           <>
             <input required type="number" min="0.01" step="any" aria-label={`Amount paid for ${bill.name}`} value={amount} onChange={(e) => setAmount(e.target.value)} className={`${INPUT} w-28`} />
             <button type="submit" disabled={pay.busy} className={PRIMARY}>Mark paid</button>
@@ -146,22 +149,28 @@ function Subscriptions({ items }: { items: Planning["subscriptions"] }) {
 }
 
 function Content({ data }: { data: Planning }) {
+  const [all, setAll] = useState(false);
+  // Categories with a budget come first, then ones with spending; the rest stay out of the way.
+  const active = data.budgets.filter((b) => b.limit != null || b.spent > 0).sort((a, b) => Number(b.limit != null) - Number(a.limit != null));
+  const idle = data.budgets.filter((b) => !active.includes(b));
   const attention = data.bills.filter((b) => b.status === "overdue" || b.status === "dueSoon");
   return (
     <>
-      <h1 className="text-[32px] font-extrabold tracking-[-0.02em]">Budgets &amp; bills</h1>
+      <PageHeader title="Budgets & bills" />
       {attention.length > 0 && (
         <p role="status" className="rounded-[10px] bg-warn-soft px-4 py-3 text-sm font-semibold text-warn">
           Needs attention: {attention.map((b) => `${b.name} (${b.status === "overdue" ? "overdue since" : "due"} ${shortDate(b.dueDate)})`).join(", ")}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
         <Card label="Monthly budgets" className="gap-1">
           <h2 className={HEADING}>Budgets for {monthYear(`${data.month}-01`)}</h2>
           <p className="mb-2 text-[13px] text-muted">Spending counts every bill dated this month.</p>
-          {data.budgets.map((b) => <BudgetLine key={b.category} row={b} />)}
+          {active.map((b) => <BudgetLine key={b.category} row={b} />)}
+          {all && idle.map((b) => <BudgetLine key={b.category} row={b} />)}
+          {idle.length > 0 && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`${BUTTON} mt-2 self-start`}>{all ? "Hide unused categories" : `Show ${idle.length} unused ${idle.length === 1 ? "category" : "categories"}`}</button>}
         </Card>
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-5">
           <Card label="Recurring bills" className="gap-3">
             <div className="flex flex-col gap-0.5">
               <h2 className={HEADING}>Recurring bills</h2>
@@ -196,12 +205,16 @@ function Categories({ custom }: { custom: string[] }) {
         <h2 className={HEADING}>Your categories</h2>
         <p className="text-[13px] text-muted">Add your own for bills and budgets. A category in use can&apos;t be removed.</p>
       </div>
-      {custom.map((c) => (
-        <div key={c} className="flex items-center justify-between gap-2 border-b border-line-soft pb-3 text-sm">
-          <strong className="min-w-0">{c}</strong>
-          <button type="button" aria-label={`Remove category ${c}`} disabled={remove.busy} onClick={() => { if (!window.confirm(`Remove the category "${c}"?`)) return; add.reset(); remove.run(c); }} className={BUTTON}>Remove</button>
-        </div>
-      ))}
+      {custom.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {custom.map((c) => (
+            <li key={c} className="inline-flex min-h-11 items-center rounded-full border border-line bg-soft pl-3.5 text-sm font-semibold">
+              {c}
+              <button type="button" aria-label={`Remove category ${c}`} title="Remove" disabled={remove.busy} onClick={() => { if (!window.confirm(`Remove the category "${c}"?`)) return; add.reset(); remove.run(c); }} className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:text-warn"><X size={16} aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
+      )}
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); remove.reset(); add.run(undefined); }}>
         <label className={LABEL}>New category<input required maxLength={50} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={INPUT} /></label>
         <button type="submit" disabled={add.busy} className={PRIMARY}>Add category</button>

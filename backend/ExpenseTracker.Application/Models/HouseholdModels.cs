@@ -102,6 +102,24 @@ public sealed record LinkWhatsAppRequest(string? Number);
 /// <summary>A name and password.</summary>
 public sealed record CredentialsRequest(string? Name, string? Password);
 
+/// <summary>Someone waiting for the owner to let them in.</summary>
+public sealed record JoinRequestDto(int Id, string Name, DateTimeOffset RequestedOn);
+
+/// <summary>Invites an email address; the link opens the site at the given address.</summary>
+public sealed record InviteRequest(string? Email, string? Site);
+
+/// <summary>An invitation nobody has used yet.</summary>
+public sealed record InviteDto(int Id, string Email, DateTimeOffset ExpiresOn, bool Expired);
+
+/// <summary>Creates an account from an invitation's link.</summary>
+public sealed record AcceptInviteRequest(string? Token, string? Name, string? Password);
+
+/// <summary>The email account invitations are sent from, without its password.</summary>
+public sealed record EmailSettingsDto(bool Configured, string? Host, int? Port, string? Address);
+
+/// <summary>Saves the email account; a blank password keeps the current one.</summary>
+public sealed record SaveEmailConfigRequest(string? Host, int? Port, string? Address, string? Password);
+
 /// <summary>One line of a statistics breakdown.</summary>
 public sealed record StatisticsRowDto(string Name, string? NameSi, decimal Amount);
 

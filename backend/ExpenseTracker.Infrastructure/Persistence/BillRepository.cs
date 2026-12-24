@@ -24,7 +24,7 @@ public sealed class BillRepository(AppDbContext db) : IBillRepository
 
     /// <inheritdoc />
     public async Task<string?> FindLearnedCategoryAsync(string merchant, CancellationToken ct) =>
-        (await db.LearnedMerchants.AsNoTracking().FirstOrDefaultAsync(m => m.Merchant == merchant, ct))?.Category;
+        (await db.LearnedMerchants.AsNoTracking().ToListAsync(ct)).FirstOrDefault(m => ShopAlias.Same(m.Merchant, merchant))?.Category;
 
     /// <inheritdoc />
     public async Task AddAsync(Bill bill, string? categoryToRemember, CancellationToken ct)
@@ -67,7 +67,7 @@ public sealed class BillRepository(AppDbContext db) : IBillRepository
 
     private async Task RememberAsync(string merchant, string category, CancellationToken ct)
     {
-        var learned = await db.LearnedMerchants.FirstOrDefaultAsync(m => m.Merchant == merchant, ct);
+        var learned = (await db.LearnedMerchants.ToListAsync(ct)).FirstOrDefault(m => ShopAlias.Same(m.Merchant, merchant));
         if (learned is null) db.LearnedMerchants.Add(new LearnedMerchant(merchant, category));
         else learned.ChangeTo(category);
     }
