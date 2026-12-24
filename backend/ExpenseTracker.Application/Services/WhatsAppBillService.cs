@@ -154,6 +154,12 @@ public sealed class WhatsAppBillService(IStore<AppUser> users, IStore<WhatsAppMe
         handled.Add(new WhatsAppMessage(message.MessageId));
         await handled.SaveAsync(ct);
 
+        if (member.AccessTo(AppArea.Expenses) < AccessLevel.Edit)
+        {
+            await whatsApp.SendTextAsync(sender, "You don't have access to add bills. Ask the owner.", ct);
+            return;
+        }
+
         if (message.MediaId is null || message.MimeType is null || !Extensions.TryGetValue(message.MimeType.Split(';')[0].Trim(), out var extension))
         {
             await whatsApp.SendTextAsync(sender, "Send a bill as a photo or PDF and I'll save it.", ct);

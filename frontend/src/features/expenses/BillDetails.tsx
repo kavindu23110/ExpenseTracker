@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { SelectField } from "@/components/ui/Field";
+import { useAccess } from "@/features/household/useAccess";
 import { api } from "@/lib/api";
 import { money2, num2, qtyLabel, shortDate } from "@/lib/format";
 import { BillEditForm } from "./BillEditForm";
@@ -39,6 +40,7 @@ function CategoryPicker({ id, value, categories }: { id: number; value: string; 
 export function BillDetails({ id, categories, onClose }: { id: number; categories: string[]; onClose: () => void }) {
   const { data: b, isError } = useQuery({ queryKey: ["bill", id], queryFn: () => api.bill(id) });
   const [editing, setEditing] = useState(false);
+  const { canEdit } = useAccess("expenses");
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: () => api.deleteBill(id),
@@ -62,8 +64,8 @@ export function BillDetails({ id, categories, onClose }: { id: number; categorie
           <p className="text-sm text-muted">{b.address}</p>
         </div>
         <span className="flex flex-none gap-2">
-          <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Edit</button>
-          <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the bill from ${b.merchant} on ${shortDate(b.date)}? This can't be undone.`)) remove.mutate(); }} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold text-warn">Delete</button>
+          {canEdit && <button type="button" onClick={() => setEditing(true)} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold">Edit</button>}
+          {canEdit && <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the bill from ${b.merchant} on ${shortDate(b.date)}? This can't be undone.`)) remove.mutate(); }} className="min-h-11 rounded-[10px] border border-field bg-white px-3.5 text-sm font-semibold text-warn">Delete</button>}
           <button type="button" onClick={onClose} aria-label="Close bill details" className="flex size-11 flex-none items-center justify-center rounded-[10px] border border-line bg-white text-ink-2"><X size={18} aria-hidden /></button>
         </span>
       </div>
@@ -75,7 +77,7 @@ export function BillDetails({ id, categories, onClose }: { id: number; categorie
         <Fact label="Date & time">{shortDate(b.date)} {b.date.slice(0, 4)}{b.time ? `, ${b.time}` : ""}</Fact>
         <Fact label="Paid with">{b.payment ?? "—"}</Fact>
         <Fact label="Paid by">{b.paidBy ?? "—"}</Fact>
-        <CategoryPicker id={b.id} value={b.category} categories={categories} />
+        {canEdit ? <CategoryPicker id={b.id} value={b.category} categories={categories} /> : <Fact label="Category">{b.category}</Fact>}
       </dl>
 
       <div className="overflow-x-auto">

@@ -1,7 +1,7 @@
 namespace ExpenseTracker.Application.Ports;
 
 /// <summary>The account emails are sent from.</summary>
-public sealed record EmailAccount(string Host, int Port, string Address, string Password);
+public sealed record EmailAccount(string Host, int Port, string Address, string SenderName, string Password);
 
 /// <summary>Sends plain text emails.</summary>
 public interface IEmailSender

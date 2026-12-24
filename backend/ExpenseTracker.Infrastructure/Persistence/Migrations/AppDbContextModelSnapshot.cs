@@ -327,11 +327,25 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("BudgetsAccess")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExpensesAccess")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HighlightColour")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
                     b.Property<bool>("IsOwner")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsRemoved")
                         .HasColumnType("bit");
+
+                    b.Property<string>("MainColour")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -342,6 +356,9 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ShoppingAccess")
+                        .HasColumnType("int");
 
                     b.Property<string>("WhatsAppNumber")
                         .HasMaxLength(15)
@@ -354,6 +371,39 @@ namespace ExpenseTracker.Infrastructure.Persistence.Migrations
                         .HasFilter("[IsRemoved] = 0");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("ExpenseTracker.Domain.Household.Branding", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HighlightColour")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<byte[]>("Logo")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("LogoType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("LogoVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MainColour")
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Branding");
                 });
 
             modelBuilder.Entity("ExpenseTracker.Domain.Household.Budget", b =>

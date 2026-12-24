@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Noto_Sans_Sinhala } from "next/font/google";
+import { STORED } from "@/lib/theme";
+import { InlineScript } from "./InlineScript";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -13,11 +15,15 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#43184c" };
 
+// Opens the page in the colours used last time, before anything is drawn.
+const SHOW_STORED_THEME = `try{for(const[n,v]of Object.entries(JSON.parse(localStorage.getItem("${STORED}")||"{}")))if(n.startsWith("--color-"))document.documentElement.style.setProperty(n,v)}catch{}`;
+
 /** Root layout with fonts and providers. */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${hanken.variable} ${sinhala.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${hanken.variable} ${sinhala.variable}`}>
       <body>
+        <InlineScript html={SHOW_STORED_THEME} />
         <Providers>{children}</Providers>
       </body>
     </html>

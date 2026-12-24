@@ -1,6 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { SelectField, TextField } from "@/components/ui/Field";
+import { useAccess } from "@/features/household/useAccess";
 import { BUTTON } from "@/features/household/ui";
 import { NO_FILTERS, type Dashboard, type Filters } from "@/lib/types";
 import { ShopMergeWindow } from "./ShopMergeWindow";
@@ -24,6 +25,7 @@ export function FilterBar({ filters, onChange, data }: { filters: Filters; onCha
   const active = describe(filters, data);
   const [more, setMore] = useState(false);
   const [merging, setMerging] = useState(false);
+  const { canEdit } = useAccess("expenses");
   const hidden = [filters.lang, filters.source].filter(Boolean).length;
   const phoneHidden = hidden + [filters.period !== "all", filters.shop, filters.category].filter(Boolean).length;
   const onPhone = more ? "" : "max-sm:hidden";
@@ -65,7 +67,7 @@ export function FilterBar({ filters, onChange, data }: { filters: Filters; onCha
         </p>
         <div className="flex flex-wrap gap-2">
           {active.length > 0 && <button type="button" onClick={() => onChange(NO_FILTERS)} className={BUTTON}>Clear filters</button>}
-          {data.shops.length > 0 && <button type="button" onClick={() => setMerging(true)} className={BUTTON}>Merge shops{data.similarShops.length > 0 && <>{" "}<span className="ml-1 rounded-full bg-accent-soft px-1.5 text-xs font-bold text-accent-ink">{data.similarShops.length} suggested</span></>}</button>}
+          {canEdit && data.shops.length > 0 && <button type="button" onClick={() => setMerging(true)} className={BUTTON}>Merge shops{data.similarShops.length > 0 && <>{" "}<span className="ml-1 rounded-full bg-accent-soft px-1.5 text-xs font-bold text-accent-ink">{data.similarShops.length} suggested</span></>}</button>}
         </div>
       </div>
       {merging && <ShopMergeWindow suggestions={data.similarShops} onClose={() => setMerging(false)} onMerged={(names, into) => { if (names.includes(filters.shop)) set({ shop: into }); }} />}

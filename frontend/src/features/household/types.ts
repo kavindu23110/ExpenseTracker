@@ -1,5 +1,13 @@
+import type { Theme } from "@/lib/theme";
+
 /** A household member. */
-export interface Member { id: number; name: string; isOwner: boolean; whatsAppNumber: string | null }
+export interface Member { id: number; name: string; isOwner: boolean; whatsAppNumber: string | null; access: Access; theme: Theme }
+
+/** What a member may do in each area: 0 nothing, 1 view, 2 edit. */
+export interface Access { expenses: number; budgets: number; shopping: number }
+
+/** The household's name, colours and logo address. */
+export interface Branding { name: string; theme: Theme; logo: string | null }
 
 /** The sign-in state. */
 export interface Session { needsSetup: boolean; user: Member | null }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segments } from "@/components/ui/Segments";
 import { BUTTON } from "@/features/household/ui";
+import { useAccess } from "@/features/household/useAccess";
 import { api } from "@/lib/api";
 import { NO_FILTERS, type Filters } from "@/lib/types";
 import { AlertsBanner } from "./AlertsBanner";
@@ -22,6 +23,7 @@ export function ExpensesPage({ addRequest }: { addRequest: number }) {
   const [view, setView] = useState("bills");
   const [lang, setLang] = useState("auto");
   const [flash, setFlash] = useState("");
+  const { canEdit } = useAccess("expenses");
   const scan = useBillScan();
   const debounced = useDebounced(filters);
 
@@ -57,11 +59,11 @@ export function ExpensesPage({ addRequest }: { addRequest: number }) {
       <PageHeader title="Expenses" />
       <AlertsBanner />
       <FilterBar filters={filters} onChange={setFilters} data={data} />
-      <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className={`grid grid-cols-1 items-stretch gap-5 ${canEdit ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}`}>
         <SpendingPanel data={data} category={filters.category} onCategory={(category) => setFilters({ ...filters, category })} />
-        <ScanPanel addRequest={addRequest} scan={scan} lang={lang} onLang={setLang} flash={flash} shops={data.shops} categories={data.allCategories} readerAvailable={data.readerAvailable} onPick={pickFile} onSaved={onSaved} />
+        {canEdit && <ScanPanel addRequest={addRequest} scan={scan} lang={lang} onLang={setLang} flash={flash} shops={data.shops} categories={data.allCategories} readerAvailable={data.readerAvailable} onPick={pickFile} onSaved={onSaved} />}
       </div>
-      <Segments label="Show" value={view} onChange={setView} options={[{ value: "bills", label: "Bills" }, { value: "items", label: "Items", count: data.itemQuestions.length }]} />
+      <Segments label="Show" value={view} onChange={setView} options={[{ value: "bills", label: "Bills" }, { value: "items", label: "Items", count: canEdit ? data.itemQuestions.length : 0 }]} />
       {view === "bills" ? <RecentBills data={data} filterKey={JSON.stringify(filters)} openId={openId} onToggle={(id) => setOpenId(id === openId ? null : id)} /> : <ItemTotals data={data} />}
     </>
   );

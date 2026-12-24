@@ -66,7 +66,7 @@ export function StatisticsPage() {
           {data.months.map((m, i) => (
             <button key={m.month} type="button" aria-pressed={i === index} aria-label={`${monthYear(`${m.month}-01`)}: ${money(m.total)}`} title={`${monthYear(`${m.month}-01`)}: ${money(m.total)}`} onClick={() => setChosen(m.month)} className="flex min-w-0 flex-1 flex-col justify-end gap-1.5">
               <span className="flex min-h-0 flex-1 flex-col justify-end border-b border-line">
-                {m.total > 0 && <span className={`mx-auto block min-h-1 w-full max-w-10 rounded-t ${i === index ? "bg-accent" : "bg-[#d5b9dc]"}`} style={{ height: `${(m.total / highest) * 100}%` }} />}
+                {m.total > 0 && <span className={`mx-auto block min-h-1 w-full max-w-10 rounded-t ${i === index ? "bg-accent" : "bg-accent-faint"}`} style={{ height: `${(m.total / highest) * 100}%` }} />}
               </span>
               <span className={`text-[11px] sm:text-xs ${i === index ? "font-bold text-ink" : "text-muted"}`}>{monthLabel(m.month)}</span>
             </button>

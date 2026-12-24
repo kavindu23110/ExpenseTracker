@@ -75,6 +75,24 @@ public sealed class AuthService(IStore<AppUser> users, IPasswordHasher<AppUser> 
         return true;
     }
 
+    /// <summary>Sets what a member may do in each area. False when missing.</summary>
+    public async Task<bool> ChangeAccessAsync(int id, AccessDto access, CancellationToken ct)
+    {
+        if (await users.FindAsync(id, ct) is not { } user) return false;
+        user.ChangeAccess(access.Expenses, access.Budgets, access.Shopping);
+        await users.SaveAsync(ct);
+        return true;
+    }
+
+    /// <summary>Saves a member's own colours. False when missing.</summary>
+    public async Task<bool> ChangeThemeAsync(int id, ThemeDto theme, CancellationToken ct)
+    {
+        if (await users.FindAsync(id, ct) is not { } user) return false;
+        user.ChangeTheme(theme.Main, theme.Highlight);
+        await users.SaveAsync(ct);
+        return true;
+    }
+
     private async Task<MemberDto> CreateAsync(CredentialsRequest r, bool isOwner, CancellationToken ct)
     {
         AppUser.CheckPassword(r.Password);
@@ -89,5 +107,6 @@ public sealed class AuthService(IStore<AppUser> users, IPasswordHasher<AppUser> 
     private async Task<AppUser?> FindByNameAsync(string? name, CancellationToken ct) =>
         (await users.ListAsync(ct)).FirstOrDefault(u => string.Equals(u.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    private static MemberDto ToDto(AppUser u) => new(u.Id, u.Name, u.IsOwner, u.WhatsAppNumber);
+    private static MemberDto ToDto(AppUser u) => new(u.Id, u.Name, u.IsOwner, u.WhatsAppNumber,
+        new AccessDto(u.AccessTo(AppArea.Expenses), u.AccessTo(AppArea.Budgets), u.AccessTo(AppArea.Shopping)), new ThemeDto(u.MainColour, u.HighlightColour));
 }

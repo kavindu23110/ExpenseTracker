@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChartColumn, Ellipsis, ListChecks, LogOut, Package, Plus, ReceiptText, Settings, Tag, Users, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ExpensesPage } from "@/features/expenses/ExpensesPage";
+import { BrandMark, BrandName } from "./Brand";
 import { householdApi } from "./householdApi";
 import { MembersPage } from "./MembersPage";
 import { PantryPage } from "./PantryPage";
@@ -10,21 +11,23 @@ import { PricesPage } from "./PricesPage";
 import { SettingsPage } from "./SettingsPage";
 import { StatisticsPage } from "./StatisticsPage";
 import { ToBuyPage } from "./ToBuyPage";
-import type { Member } from "./types";
+import type { Access, Member } from "./types";
+import { EDIT, VIEW } from "./useAccess";
+import { APP_NAME, useBranding } from "./useBranding";
 import { goTo, useHash } from "./useHash";
 import { useSignOut } from "./useSignOut";
 
-type Tab = { id: string; name: string; short?: string; icon: LucideIcon };
+type Tab = { id: string; name: string; short?: string; icon: LucideIcon; area?: keyof Access };
 
 const MONEY: Tab[] = [
-  { id: "expenses", name: "Expenses", icon: ReceiptText },
-  { id: "statistics", name: "Statistics", icon: ChartColumn },
-  { id: "planning", name: "Budgets & bills", short: "Budgets", icon: Wallet },
-  { id: "prices", name: "Prices", icon: Tag },
+  { id: "expenses", name: "Expenses", icon: ReceiptText, area: "expenses" },
+  { id: "statistics", name: "Statistics", icon: ChartColumn, area: "expenses" },
+  { id: "planning", name: "Budgets & bills", short: "Budgets", icon: Wallet, area: "budgets" },
+  { id: "prices", name: "Prices", icon: Tag, area: "expenses" },
 ];
 const HOME: Tab[] = [
-  { id: "tobuy", name: "To buy", icon: ListChecks },
-  { id: "pantry", name: "Pantry", icon: Package },
+  { id: "tobuy", name: "To buy", icon: ListChecks, area: "shopping" },
+  { id: "pantry", name: "Pantry", icon: Package, area: "shopping" },
   { id: "members", name: "Household", icon: Users },
   { id: "settings", name: "Settings", icon: Settings },
 ];
@@ -43,10 +46,13 @@ export function HomeTabs({ user }: { user: Member }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [addRequest, setAddRequest] = useState(0);
   const { signOut, signingOut } = useSignOut();
-  const allowed = (t: Tab) => t.id !== "settings" || user.isOwner;
-  const current = TABS.find((t) => t.id === hash && allowed(t)) ?? TABS[0];
+  const allowed = (t: Tab) => !t.area || user.access[t.area] >= VIEW;
+  const tabs = TABS.filter(allowed);
+  const current = tabs.find((t) => t.id === hash) ?? tabs[0];
+  const canAdd = user.access.expenses >= EDIT;
+  const brandName = useBranding().data?.name ?? APP_NAME;
   const tab = current.id;
-  useEffect(() => { document.title = `${current.name} · Expense tracker`; }, [current.name]);
+  useEffect(() => { document.title = `${current.name} · ${brandName}`; }, [current.name, brandName]);
 
   const open = (id: string) => {
     goTo(id);
@@ -56,8 +62,8 @@ export function HomeTabs({ user }: { user: Member }) {
     open("expenses");
     setAddRequest((n) => n + 1);
   };
-  const { data: planning } = useQuery({ queryKey: ["planning"], queryFn: householdApi.planning });
-  const { data: pantry } = useQuery({ queryKey: ["pantry"], queryFn: householdApi.pantry });
+  const { data: planning } = useQuery({ queryKey: ["planning"], queryFn: householdApi.planning, enabled: user.access.budgets >= VIEW });
+  const { data: pantry } = useQuery({ queryKey: ["pantry"], queryFn: householdApi.pantry, enabled: user.access.shopping >= VIEW });
   const { data: requests } = useQuery({ queryKey: ["join-requests"], queryFn: householdApi.joinRequests, enabled: user.isOwner });
   const waiting = <Count value={requests?.length ?? 0} label="waiting to join" warn />;
   const counts: Record<string, React.ReactNode> = {
@@ -66,10 +72,10 @@ export function HomeTabs({ user }: { user: Member }) {
     members: waiting,
   };
 
-  const sideGroup = (title: string, tabs: Tab[]) => (
+  const sideGroup = (title: string, group: Tab[]) => group.some(allowed) && (
     <div className="flex flex-col gap-0.5">
       <p className="px-3 pb-1 text-[13px] text-white/65">{title}</p>
-      {tabs.filter(allowed).map((t) => (
+      {group.filter(allowed).map((t) => (
         <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => open(t.id)} className={`flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-left text-[15px] font-semibold ${tab === t.id ? "bg-white text-brand" : "text-white/90 hover:bg-white/10"}`}>
           <t.icon size={19} aria-hidden />
           {t.name}
@@ -79,25 +85,26 @@ export function HomeTabs({ user }: { user: Member }) {
     </div>
   );
   const phoneTab = (id: string) => {
-    const t = TABS.find((x) => x.id === id)!;
+    const t = tabs.find((x) => x.id === id);
+    if (!t) return null;
     return (
-      <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => open(id)} className={`relative flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${tab === id ? "text-accent" : "text-muted"}`}>
+      <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => open(id)} className={`relative flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${tab === id ? "text-accent" : "text-muted"}`}>
         <t.icon size={22} strokeWidth={tab === id ? 2.4 : 2} aria-hidden />
         {t.short ?? t.name}
         <span className="absolute top-1 left-1/2 ml-2 [&>span]:bg-sun [&>span]:text-ink">{counts[id]}</span>
       </button>
     );
   };
-  const moreTabs = TABS.filter((t) => allowed(t) && ![...PHONE_START, ...PHONE_END].includes(t.id));
+  const moreTabs = tabs.filter((t) => ![...PHONE_START, ...PHONE_END].includes(t.id));
 
   return (
     <div className="lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
       <nav aria-label="Main" className="sticky top-0 hidden h-screen flex-col gap-5 overflow-y-auto bg-brand px-3 py-5 text-white lg:flex">
-        <p className="px-3 text-lg font-bold tracking-[-0.01em]">Expense tracker</p>
-        <button type="button" onClick={addBill} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sun text-[15px] font-bold text-ink hover:bg-[#ffc95f]">
+        <p className="flex min-w-0 items-center gap-2.5 px-3 text-lg leading-tight font-bold tracking-[-0.01em]"><BrandMark size={32} fallback={false} /><span className="min-w-0 break-words"><BrandName /></span></p>
+        {canAdd && <button type="button" onClick={addBill} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-sun text-[15px] font-bold text-ink hover:bg-sun-hover">
           <Plus size={20} aria-hidden />
           Add a bill
-        </button>
+        </button>}
         {sideGroup("Money", MONEY)}
         {sideGroup("Home", HOME)}
         <div className="mt-auto flex flex-col gap-0.5 border-t border-white/15 pt-3">
@@ -113,7 +120,7 @@ export function HomeTabs({ user }: { user: Member }) {
         <div className="mx-auto flex max-w-[1200px] flex-col gap-5">
           {tab === "expenses" && <ExpensesPage addRequest={addRequest} />}
           {tab === "statistics" && <StatisticsPage />}
-          {tab === "settings" && <SettingsPage />}
+          {tab === "settings" && <SettingsPage user={user} />}
           {tab === "planning" && <PlanningPage />}
           {tab === "prices" && <PricesPage />}
           {tab === "tobuy" && <ToBuyPage />}
@@ -139,13 +146,13 @@ export function HomeTabs({ user }: { user: Member }) {
             </button>
           </div>
         )}
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto flex max-w-lg">
           {PHONE_START.map(phoneTab)}
-          <button type="button" onClick={addBill} className="flex min-h-15 items-center justify-center" aria-label="Add a bill">
+          {canAdd && <button type="button" onClick={addBill} className="flex min-h-15 flex-1 items-center justify-center" aria-label="Add a bill">
             <span className="flex size-12 items-center justify-center rounded-full bg-accent text-white"><Plus size={24} aria-hidden /></span>
-          </button>
+          </button>}
           {PHONE_END.map(phoneTab)}
-          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} className={`relative flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${moreOpen || moreTabs.some((t) => t.id === tab) ? "text-accent" : "text-muted"}`}>
+          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} className={`relative flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold ${moreOpen || moreTabs.some((t) => t.id === tab) ? "text-accent" : "text-muted"}`}>
             <Ellipsis size={22} aria-hidden />
             More
             <span className="absolute top-1 left-1/2 ml-2">{waiting}</span>

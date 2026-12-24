@@ -3,6 +3,7 @@ using ExpenseTracker.Application.Models;
 using ExpenseTracker.Application.Services;
 using ExpenseTracker.Domain;
 using ExpenseTracker.Domain.Bills;
+using ExpenseTracker.Domain.Household;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExpenseTracker.Api;
@@ -17,12 +18,13 @@ public static class BillEndpoints
 
         api.MapHouseholdEndpoints();
 
-        api.MapGet("/dashboard", ([AsParameters] DashboardQuery q, IDashboardService s, CancellationToken ct) => s.GetAsync(q, ct));
+        var bills = api.MapArea(AppArea.Expenses);
+        bills.MapGet("/dashboard", ([AsParameters] DashboardQuery q, IDashboardService s, CancellationToken ct) => s.GetAsync(q, ct));
 
-        api.MapGet("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
+        bills.MapGet("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
             await s.GetAsync(id, ct) is { } bill ? Results.Ok(bill) : Results.NotFound());
 
-        api.MapGet("/bills/{id:int}/file", async (int id, HttpContext http, IBillFilingService s, CancellationToken ct) =>
+        bills.MapGet("/bills/{id:int}/file", async (int id, HttpContext http, IBillFilingService s, CancellationToken ct) =>
         {
             var file = await s.GetFileAsync(id, ct);
             if (file is null) return Results.NotFound();
@@ -30,7 +32,7 @@ public static class BillEndpoints
             return Results.File(file.Data, file.ContentType);
         });
 
-        api.MapPost("/bills", async (HttpRequest http, IBillFilingService s, CancellationToken ct) =>
+        bills.MapPost("/bills", async (HttpRequest http, IBillFilingService s, CancellationToken ct) =>
         {
             var form = await http.ReadFormAsync(ct);
             var json = form["bill"].ToString();
@@ -39,7 +41,7 @@ public static class BillEndpoints
             return Results.Created($"/api/bills/{id}", new { id });
         });
 
-        api.MapGet("/bills/export", async (DateOnly? from, DateOnly? to, IBillFilingService s, CancellationToken ct) =>
+        bills.MapGet("/bills/export", async (DateOnly? from, DateOnly? to, IBillFilingService s, CancellationToken ct) =>
         {
             var csv = await s.ExportCsvAsync(from, to, ct);
             // A byte order mark lets Excel read Sinhala text correctly.
@@ -47,28 +49,28 @@ public static class BillEndpoints
             return Results.File(bytes, "text/csv; charset=utf-8", $"bills-{from?.ToString("yyyy-MM-dd") ?? "start"}-to-{to?.ToString("yyyy-MM-dd") ?? "now"}.csv");
         });
 
-        api.MapPut("/bills/{id:int}", async (int id, EditBillRequest r, IBillFilingService s, CancellationToken ct) =>
+        bills.MapPut("/bills/{id:int}", async (int id, EditBillRequest r, IBillFilingService s, CancellationToken ct) =>
             await s.EditAsync(id, r, ct) ? Results.NoContent() : Results.NotFound());
 
-        api.MapDelete("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
+        bills.MapDelete("/bills/{id:int}", async (int id, IBillFilingService s, CancellationToken ct) =>
             await s.RemoveAsync(id, ct) ? Results.NoContent() : Results.NotFound());
 
-        api.MapPut("/bills/{id:int}/category", async (int id, ChangeBillCategoryRequest r, IBillFilingService s, CancellationToken ct) =>
+        bills.MapPut("/bills/{id:int}/category", async (int id, ChangeBillCategoryRequest r, IBillFilingService s, CancellationToken ct) =>
             await s.ChangeCategoryAsync(id, r.Category, ct) ? Results.NoContent() : Results.NotFound());
 
-        api.MapPost("/item-mappings", async (ItemMappingRequest request, IItemMappingService s, CancellationToken ct) =>
+        bills.MapPost("/item-mappings", async (ItemMappingRequest request, IItemMappingService s, CancellationToken ct) =>
         {
             await s.DecideAsync(request, ct);
             return Results.NoContent();
         });
 
-        api.MapGet("/shops", (ShopService s, CancellationToken ct) => s.ListAsync(ct));
-        api.MapPost("/shops/merge", async (MergeShopsRequest r, ShopService s, CancellationToken ct) => { await s.MergeAsync(r, ct); return Results.NoContent(); });
-        api.MapPost("/shops/different", async (DifferentShopsRequest r, ShopService s, CancellationToken ct) => { await s.KeepApartAsync(r, ct); return Results.NoContent(); });
-        api.MapPost("/shops/separate", async (SeparateShopRequest r, ShopService s, CancellationToken ct) =>
+        bills.MapGet("/shops", (ShopService s, CancellationToken ct) => s.ListAsync(ct));
+        bills.MapPost("/shops/merge", async (MergeShopsRequest r, ShopService s, CancellationToken ct) => { await s.MergeAsync(r, ct); return Results.NoContent(); });
+        bills.MapPost("/shops/different", async (DifferentShopsRequest r, ShopService s, CancellationToken ct) => { await s.KeepApartAsync(r, ct); return Results.NoContent(); });
+        bills.MapPost("/shops/separate", async (SeparateShopRequest r, ShopService s, CancellationToken ct) =>
             await s.SeparateAsync(r.Name, ct) ? Results.NoContent() : Results.NotFound());
 
-        api.MapPost("/scan", async (HttpRequest http, IBillScanService s, CancellationToken ct) =>
+        bills.MapPost("/scan", async (HttpRequest http, IBillScanService s, CancellationToken ct) =>
         {
             var form = await http.ReadFormAsync(ct);
             var file = await ReadFileAsync(form.Files["file"], ct) ?? throw new DomainException("Choose a file to scan.");

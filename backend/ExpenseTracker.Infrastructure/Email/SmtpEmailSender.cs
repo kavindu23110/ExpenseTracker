@@ -20,7 +20,7 @@ public sealed class SmtpEmailSender(ILogger<SmtpEmailSender> logger) : IEmailSen
             EnableSsl = !new UriBuilder("smtp", from.Host).Uri.IsLoopback,
             Credentials = new NetworkCredential(from.Address, from.Password),
         };
-        using var message = new MailMessage(new MailAddress(from.Address, "Expense tracker"), new MailAddress(to)) { Subject = subject, Body = text };
+        using var message = new MailMessage(new MailAddress(from.Address, from.SenderName), new MailAddress(to)) { Subject = subject, Body = text };
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(Patience);
         try

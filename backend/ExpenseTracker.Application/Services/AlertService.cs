@@ -36,6 +36,13 @@ public sealed class AlertService(
         return alerts;
     }
 
+    /// <summary>The alerts about areas a member may see.</summary>
+    public async Task<IReadOnlyList<AlertDto>> GetForAsync(int memberId, CancellationToken ct) =>
+        await users.FindAsync(memberId, ct) is { } member ? VisibleTo(member, await GetAsync(ct)) : [];
+
+    private static List<AlertDto> VisibleTo(AppUser member, IReadOnlyList<AlertDto> alerts) =>
+        alerts.Where(a => member.AccessTo(a.Kind == "expiry" ? AppArea.Shopping : AppArea.Budgets) >= AccessLevel.View).ToList();
+
     /// <summary>Sends today's alerts once to every member with a linked number, after the morning hour.</summary>
     public async Task SendDailyAsync(int localHour, CancellationToken ct)
     {
@@ -47,9 +54,11 @@ public sealed class AlertService(
         digests.Add(new AlertDigest(day));
         await digests.SaveAsync(ct);
         if (alerts.Count == 0) return;
-        var text = "Expense Tracker reminders:\n" + string.Join("\n", alerts.Select(a => "• " + a.Text));
-        foreach (var number in (await users.ListAsync(ct)).Select(u => u.WhatsAppNumber).OfType<string>())
+        foreach (var member in await users.ListAsync(ct))
         {
+            var visible = VisibleTo(member, alerts);
+            if (member.WhatsAppNumber is not { } number || visible.Count == 0) continue;
+            var text = "Expense Tracker reminders:\n" + string.Join("\n", visible.Select(a => "• " + a.Text));
             try { await whatsApp.SendTextAsync(number, text, ct); }
             catch (Exception e) when (e is not OperationCanceledException) { logger.LogWarning(e, "A reminder could not be sent on WhatsApp."); }
         }

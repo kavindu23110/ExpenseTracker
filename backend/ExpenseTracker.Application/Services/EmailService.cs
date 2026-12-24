@@ -6,7 +6,7 @@ using ExpenseTracker.Domain.Household;
 namespace ExpenseTracker.Application.Services;
 
 /// <summary>The email account entered in the app, and sending from it.</summary>
-public sealed class EmailService(IStore<EmailConfig> configs, ISecretProtector protector, IEmailSender sender)
+public sealed class EmailService(IStore<EmailConfig> configs, ISecretProtector protector, IEmailSender sender, BrandingService branding)
 {
     /// <summary>The saved account without its password; null when there is none.</summary>
     public async Task<EmailSettingsDto> GetSettingsAsync(CancellationToken ct) =>
@@ -40,7 +40,7 @@ public sealed class EmailService(IStore<EmailConfig> configs, ISecretProtector p
     public async Task SendTestAsync(CancellationToken ct)
     {
         var account = await AccountAsync(ct);
-        await sender.SendAsync(account, account.Address, "Expense tracker test", "Email from Expense tracker is working.", ct);
+        await sender.SendAsync(account, account.Address, $"{account.SenderName} test", $"Email from {account.SenderName} is working.", ct);
     }
 
     /// <summary>Sends an email from the saved account.</summary>
@@ -50,7 +50,7 @@ public sealed class EmailService(IStore<EmailConfig> configs, ISecretProtector p
     {
         var config = await FindAsync(ct) ?? throw new DomainException("Set up the email account under Settings first.");
         var password = protector.Unprotect(config.Password) ?? throw new DomainException("The saved email password can no longer be read. Enter it again under Settings.");
-        return new EmailAccount(config.Host, config.Port, config.Address, password);
+        return new EmailAccount(config.Host, config.Port, config.Address, (await branding.GetAsync(ct)).Name, password);
     }
 
     private Task<EmailConfig?> FindAsync(CancellationToken ct) => configs.FindAsync(EmailConfig.SingleId, ct);

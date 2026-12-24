@@ -3,7 +3,10 @@ import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { useDebounced } from "@/features/expenses/useDebounced";
 import { money } from "@/lib/format";
+import { api } from "@/lib/api";
+import { NO_FILTERS } from "@/lib/types";
 import { householdApi } from "./householdApi";
+import { useAccess } from "./useAccess";
 import type { ChartDesign, ChartPoint, CustomChart } from "./types";
 import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
 
@@ -101,10 +104,10 @@ function LineView({ points, measure, groupBy }: { points: ChartPoint[]; measure:
         <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke="#dde2e8" />
         <line x1={L} x2={W - R} y1={y(top)} y2={y(top)} stroke="#eef0f2" />
         {h && <line x1={x(hover!)} x2={x(hover!)} y1={T} y2={y(0)} stroke="#c9d1d9" />}
-        <polyline fill="none" stroke="#5c2366" strokeWidth={2} strokeLinejoin="round" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} />
+        <polyline fill="none" className="stroke-accent" strokeWidth={2} strokeLinejoin="round" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} />
         {points.map((p, i) => (
           <g key={p.label}>
-            <circle cx={x(i)} cy={y(p.value)} r={hover === i ? 5 : 4} fill="#5c2366" stroke="#fff" strokeWidth={2} />
+            <circle cx={x(i)} cy={y(p.value)} r={hover === i ? 5 : 4} className="fill-accent" stroke="#fff" strokeWidth={2} />
             {i % step === 0 && <text x={x(i)} y={H - 8} textAnchor="middle" className="fill-[#4b5563] text-[11px]">{labelOf(groupBy, p.label).slice(0, 10)}</text>}
             <rect x={x(i) - (W - L - R) / Math.max(points.length, 1) / 2} y={0} width={(W - L - R) / Math.max(points.length, 1)} height={H} fill="transparent" onMouseEnter={() => setHover(i)} />
           </g>
@@ -142,7 +145,7 @@ function Select({ label, value, options, onChange }: { label: string; value: str
 function Builder({ initial, id, onDone }: { initial: ChartDesign; id: number | null; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [d, setD] = useState(initial);
-  const { data: planning } = useQuery({ queryKey: ["planning"], queryFn: householdApi.planning });
+  const { data: dashboard } = useQuery({ queryKey: ["dashboard", NO_FILTERS], queryFn: () => api.dashboard(NO_FILTERS) });
   const set = (patch: Partial<ChartDesign>) => setD((old) => {
     const next = { ...old, ...patch };
     if (next.measure === "qty") next.groupBy = "item";
@@ -163,7 +166,7 @@ function Builder({ initial, id, onDone }: { initial: ChartDesign; id: number | n
         <Select label="Group by" value={d.groupBy} options={groups} onChange={(v) => set({ groupBy: v })} />
         <Select label="Period" value={d.period} options={PERIODS} onChange={(v) => set({ period: v })} />
         <Select label="Chart" value={d.chartType} options={TYPES} onChange={(v) => set({ chartType: v })} />
-        <label className={LABEL}>Only category<select value={d.category ?? ""} onChange={(e) => set({ category: e.target.value || null })} className={INPUT}><option value="">All categories</option>{planning?.categories.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label className={LABEL}>Only category<select value={d.category ?? ""} onChange={(e) => set({ category: e.target.value || null })} className={INPUT}><option value="">All categories</option>{dashboard?.allCategories.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label className={LABEL}>Only shop<input placeholder="All shops" value={d.shop ?? ""} onChange={(e) => set({ shop: e.target.value || null })} className={INPUT} /></label>
         {d.groupBy !== "month" && <label className={LABEL}>Show top<input type="number" min={1} max={25} value={d.top} onChange={(e) => set({ top: Math.min(25, Math.max(1, Number(e.target.value) || 1)) })} className={`${INPUT} w-24`} /></label>}
       </div>
@@ -185,6 +188,7 @@ function Builder({ initial, id, onDone }: { initial: ChartDesign; id: number | n
 function SavedChart({ chart }: { chart: CustomChart }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const { canEdit } = useAccess("expenses");
   const remove = useMutation({ mutationFn: () => householdApi.removeChart(chart.id), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["charts"] }) });
   const period = PERIODS.find(([k]) => k === chart.period)?.[1];
   if (editing) return <Builder initial={chart} id={chart.id} onDone={() => setEditing(false)} />;
@@ -195,10 +199,10 @@ function SavedChart({ chart }: { chart: CustomChart }) {
           <h3 className="text-lg font-bold">{chart.title}</h3>
           <p className="text-[13px] text-muted">{period}{chart.category ? ` · ${chart.category}` : ""}{chart.shop ? ` · ${chart.shop}` : ""}{chart.createdBy ? ` · made by ${chart.createdBy}` : ""}</p>
         </div>
-        <span className="flex gap-1.5">
+        {canEdit && <span className="flex gap-1.5">
           <button type="button" aria-label={`Edit ${chart.title}`} onClick={() => setEditing(true)} className={BUTTON}>Edit</button>
           <button type="button" aria-label={`Delete ${chart.title}`} disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete the chart "${chart.title}"?`)) remove.mutate(); }} className={BUTTON}>Delete</button>
-        </span>
+        </span>}
       </div>
       <ChartView type={chart.chartType} measure={chart.measure} groupBy={chart.groupBy} points={chart.points} />
       {remove.isError && <p role="alert" className="text-sm font-semibold text-warn">{remove.error.message}</p>}
@@ -210,6 +214,7 @@ function SavedChart({ chart }: { chart: CustomChart }) {
 export function CustomCharts() {
   const { data } = useQuery({ queryKey: ["charts"], queryFn: householdApi.charts });
   const [adding, setAdding] = useState(false);
+  const { canEdit } = useAccess("expenses");
   return (
     <Card label="My charts" className="gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -217,10 +222,10 @@ export function CustomCharts() {
           <h2 className={HEADING}>My charts</h2>
           <p className="text-[13px] text-muted">Make your own statistics. Everyone in the household sees saved charts, and they update as bills come in.</p>
         </div>
-        {!adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}>New chart</button>}
+        {canEdit && !adding && <button type="button" onClick={() => setAdding(true)} className={PRIMARY}>New chart</button>}
       </div>
       {adding && <Builder initial={NEW_CHART} id={null} onDone={() => setAdding(false)} />}
-      {data?.length === 0 && !adding && <p className="text-[15px] text-muted">No charts yet. Choose New chart to make one.</p>}
+      {data?.length === 0 && !adding && <p className="text-[15px] text-muted">No charts yet.{canEdit && " Choose New chart to make one."}</p>}
       {data?.map((c) => <SavedChart key={c.id} chart={c} />)}
     </Card>
   );

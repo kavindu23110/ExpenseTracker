@@ -6,6 +6,10 @@
   --font-figures: var(--font-hanken), var(--font-sinhala), system-ui, sans-serif;
   --font-figures--font-feature-settings: "tnum";
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* Kept as variables in the page, so a theme can replace them (lib/theme.ts). */
+@theme static {
   --color-ground: #f7f4f8;
   --color-ink: #21162a;
   --color-ink-2: #463a4f;
@@ -17,9 +21,13 @@
   --color-accent: #5c2366;
   --color-accent-soft: #f2e6f5;
   --color-accent-ink: #4e1c57;
+  --color-accent-faint: #d5b9dc;
+  --color-focus: #c48fd0;
+  --color-focus-soft: #ead4ef;
   /* The sidebar and the spending panel. */
   --color-brand: #43184c;
   --color-sun: #ffb93b;
+  --color-sun-hover: #ffc95f;
   --color-good: #1b6b43;
   --color-good-soft: #dff3e7;
   --color-warn: #a13a0b;
@@ -87,13 +95,13 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px #ead4ef;
+  box-shadow: 0 0 0 3px var(--color-focus-soft);
 }
 
 button:focus-visible,
 a:focus-visible,
 label[data-file]:focus-within {
-  outline: 3px solid #c48fd0;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -104,7 +112,7 @@ label[data-file]:focus-within {
   }
 
   a:hover {
-    color: #3a1042;
+    color: var(--color-accent-ink);
   }
 }
 

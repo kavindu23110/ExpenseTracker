@@ -1,11 +1,13 @@
 import { ApiError } from "@/lib/api";
-import type { Alert, Balances, ChartDesign, ChartPoint, CustomChart, EmailSettings, Invite, JoinRequest, Member, Pantry, Planning, RecurringEdit, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
+import type { Theme } from "@/lib/theme";
+import type { Access, Alert, Balances, Branding, ChartDesign, ChartPoint, CustomChart, EmailSettings, Invite, JoinRequest, Member, Pantry, Planning, RecurringEdit, PriceHistoryRow, Session, Statistics, ToBuySuggestion, WhatsAppStatus } from "./types";
 
 async function call<T>(url: string, method = "GET", body?: unknown): Promise<T> {
+  const file = body instanceof Blob;
   const res = await fetch(url, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: body === undefined || file ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined || file ? body : JSON.stringify(body),
   });
   if (res.status === 429) throw new ApiError("Too many attempts. Wait a minute and try again.", res.status);
   if (!res.ok) {
@@ -27,6 +29,12 @@ export const householdApi = {
   session: () => call<Session>("/api/auth/session"),
   setup: (name: string, password: string) => call<Member>("/api/auth/setup", "POST", { name, password }),
   login: (name: string, password: string) => call<Member>("/api/auth/login", "POST", { name, password }),
+  setAccess: (id: number, access: Access) => call<void>(`/api/auth/members/${id}/access`, "PUT", access),
+  saveTheme: (theme: Theme) => call<void>("/api/auth/theme", "PUT", theme),
+  branding: () => call<Branding>("/api/branding"),
+  saveBranding: (name: string, theme: Theme) => call<void>("/api/branding", "PUT", { name, theme }),
+  saveLogo: (picture: Blob) => call<void>("/api/branding/logo", "PUT", picture),
+  removeLogo: () => call<void>("/api/branding/logo", "DELETE"),
   register: (name: string, password: string) => call<void>("/api/auth/register", "POST", { name, password }),
   joinRequests: () => call<JoinRequest[]>("/api/auth/requests"),
   approveRequest: (id: number) => call<void>(`/api/auth/requests/${id}/approve`, "POST"),

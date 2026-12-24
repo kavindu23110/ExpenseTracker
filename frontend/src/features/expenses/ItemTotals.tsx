@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Paged, usePages } from "@/components/ui/Paged";
+import { useAccess } from "@/features/household/useAccess";
 import { api } from "@/lib/api";
 import { money2, monthYear, qtyLabel } from "@/lib/format";
 import type { Dashboard } from "@/lib/types";
@@ -19,6 +20,8 @@ export function ItemTotals({ data }: { data: Dashboard }) {
   const queryClient = useQueryClient();
   const [month, setMonth] = useState("");
   const [merging, setMerging] = useState(false);
+  const { canEdit } = useAccess("expenses");
+  const questions = canEdit ? data.itemQuestions : [];
   const shown = data.itemMonths.find((m) => m.month === month) ?? data.itemMonths[0];
   const pages = usePages(shown?.items ?? [], { resetKey: shown?.month });
   const decide = useMutation({
@@ -34,7 +37,7 @@ export function ItemTotals({ data }: { data: Dashboard }) {
         </div>
         {shown && (
           <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => setMerging(true)} className={ANSWER}>Merge items</button>
+          {canEdit && <button type="button" onClick={() => setMerging(true)} className={ANSWER}>Merge items</button>}
           <label className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
             Month
             <select value={shown.month} onChange={(e) => setMonth(e.target.value)} className="min-h-11 rounded-[10px] border border-line bg-white px-3 text-sm font-medium text-ink">
@@ -46,7 +49,7 @@ export function ItemTotals({ data }: { data: Dashboard }) {
       </div>
       {merging && <ItemMergeWindow months={data.itemMonths} onClose={() => setMerging(false)} />}
 
-      {data.itemQuestions.slice(0, QUESTIONS_SHOWN).map((q) => (
+      {questions.slice(0, QUESTIONS_SHOWN).map((q) => (
         <div key={`${q.keyA}|${q.keyB}`} className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-soft px-4 py-3">
           <p className="text-sm">Are <strong>{q.nameA}</strong> and <strong>{q.nameB}</strong> the same item?</p>
           <div className="flex gap-2">
@@ -55,7 +58,7 @@ export function ItemTotals({ data }: { data: Dashboard }) {
           </div>
         </div>
       ))}
-      {data.itemQuestions.length > QUESTIONS_SHOWN && <p className="text-sm text-muted">{data.itemQuestions.length - QUESTIONS_SHOWN} more to answer after these.</p>}
+      {questions.length > QUESTIONS_SHOWN && <p className="text-sm text-muted">{questions.length - QUESTIONS_SHOWN} more to answer after these.</p>}
       {decide.isError && <p role="alert" className="text-sm font-semibold text-warn">That answer could not be saved. Please try again.</p>}
 
       {!shown ? <p className="text-[15px] text-muted">No items yet. Item totals appear once you have saved bills.</p> : (
@@ -77,7 +80,7 @@ export function ItemTotals({ data }: { data: Dashboard }) {
                       {i.nameSi && <span lang="en" className="text-xs text-muted">{i.name}</span>}
                       {i.keys.length > 1 && (
                         <span className="text-xs text-muted">
-                          Merged: {i.names.join(", ")} · <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ keys: i.keys, same: false })} className="min-h-6 font-semibold text-accent-ink underline">Separate</button>
+                          Merged: {i.names.join(", ")}{canEdit && <> · <button type="button" disabled={decide.isPending} onClick={() => decide.mutate({ keys: i.keys, same: false })} className="min-h-6 font-semibold text-accent-ink underline">Separate</button></>}
                         </span>
                       )}
                     </div>

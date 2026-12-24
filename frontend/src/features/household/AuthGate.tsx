@@ -1,12 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ReceiptText } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
+import { applyTheme, resolveTheme } from "@/lib/theme";
+import { BrandMark, BrandName } from "./Brand";
 import { householdApi } from "./householdApi";
 import { HomeTabs } from "./HomeTabs";
 import { BUTTON, INPUT, LABEL, PRIMARY } from "./ui";
+import { APP_NAME, useBranding } from "./useBranding";
 import { goTo, useHash } from "./useHash";
 
 const JOIN = "join=";
@@ -57,8 +59,8 @@ function SignInForm({ needsSetup }: { needsSetup: boolean }) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand px-4 py-8">
       <div className="flex flex-col items-center gap-2 text-center text-white">
-        <ReceiptText size={40} aria-hidden className="text-sun" />
-        <p className="text-2xl font-bold tracking-[-0.01em]">Expense tracker</p>
+        <BrandMark size={48} />
+        <p className="text-2xl font-bold tracking-[-0.01em] break-words"><BrandName /></p>
         <p className="max-w-[34ch] text-[15px] text-white/80">Bills, budgets and shopping for the whole household.</p>
       </div>
       {registered ? (
@@ -90,7 +92,20 @@ function SignInForm({ needsSetup }: { needsSetup: boolean }) {
 
 /** Shows the app only to a signed-in member. */
 export function AuthGate() {
-  const { data, isError, refetch } = useQuery({ queryKey: ["session"], queryFn: householdApi.session });
+  // Checked again on return, so access the owner changed shows without a refresh.
+  const { data, isError, refetch } = useQuery({ queryKey: ["session"], queryFn: householdApi.session, refetchOnWindowFocus: true });
+  const branding = useBranding();
+  const user = data?.user;
+  const { main, highlight } = resolveTheme(user?.theme, branding.data?.theme);
+  const ready = !!data && !branding.isPending;
+  useEffect(() => {
+    if (ready) applyTheme({ main, highlight }, true);
+  }, [ready, main, highlight]);
+  const signedOut = ready && !user;
+  const name = branding.data?.name ?? APP_NAME;
+  useEffect(() => {
+    if (signedOut) document.title = name;
+  }, [signedOut, name]);
   if (isError && !data) {
     return (
       <main className="mx-auto flex max-w-xl flex-col items-start gap-3 p-8">
@@ -99,7 +114,7 @@ export function AuthGate() {
       </main>
     );
   }
-  if (!data) return <main className="p-8 text-muted" role="status">Loading…</main>;
-  if (!data.user) return <SignInForm needsSetup={data.needsSetup} />;
-  return <HomeTabs user={data.user} />;
+  if (!data || !ready) return <main className="p-8 text-muted" role="status">Loading…</main>;
+  if (!user) return <SignInForm needsSetup={data.needsSetup} />;
+  return <HomeTabs user={user} />;
 }

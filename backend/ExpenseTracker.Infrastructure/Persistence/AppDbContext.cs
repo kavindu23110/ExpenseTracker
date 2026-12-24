@@ -39,6 +39,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<JoinRequest> JoinRequests => Set<JoinRequest>();
     public DbSet<Invite> Invites => Set<Invite>();
     public DbSet<EmailConfig> EmailConfigs => Set<EmailConfig>();
+    public DbSet<Branding> Branding => Set<Branding>();
     public DbSet<MarketPrice> MarketPrices => Set<MarketPrice>();
     public DbSet<InflationRate> InflationRates => Set<InflationRate>();
     public DbSet<PriceTimeline> PriceTimelines => Set<PriceTimeline>();
@@ -303,6 +304,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Name).HasMaxLength(50);
             e.Property(x => x.PasswordHash).HasMaxLength(500);
             e.Property(x => x.WhatsAppNumber).HasMaxLength(15);
+            e.Property(x => x.MainColour).HasMaxLength(7);
+            e.Property(x => x.HighlightColour).HasMaxLength(7);
             // A removed member stays in the table for their payments, out of sight, and frees the name.
             e.HasQueryFilter(x => !x.IsRemoved);
             e.HasIndex(x => x.Name).IsUnique().HasFilter("[IsRemoved] = 0");
@@ -327,6 +330,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Host).HasMaxLength(255);
             e.Property(x => x.Address).HasMaxLength(Invite.MaxEmailLength);
+        });
+
+        b.Entity<Branding>(e =>
+        {
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Name).HasMaxLength(Domain.Household.Branding.MaxNameLength);
+            e.Property(x => x.MainColour).HasMaxLength(7);
+            e.Property(x => x.HighlightColour).HasMaxLength(7);
+            e.Property(x => x.LogoType).HasMaxLength(20);
         });
 
         b.Entity<MarketPrice>(e =>

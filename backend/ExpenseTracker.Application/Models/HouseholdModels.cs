@@ -1,3 +1,5 @@
+using ExpenseTracker.Domain.Household;
+
 namespace ExpenseTracker.Application.Models;
 
 /// <summary>This month's budget position for one category.</summary>
@@ -91,7 +93,29 @@ public sealed record SetDoneRequest(bool Done);
 public sealed record SetShoppingAmountRequest(decimal? Qty, string? Unit);
 
 /// <summary>A household member, as sent over the API.</summary>
-public sealed record MemberDto(int Id, string Name, bool IsOwner, string? WhatsAppNumber);
+public sealed record MemberDto(int Id, string Name, bool IsOwner, string? WhatsAppNumber, AccessDto Access, ThemeDto Theme);
+
+/// <summary>What a member may do in each area: 0 nothing, 1 view, 2 edit.</summary>
+public sealed record AccessDto(AccessLevel Expenses, AccessLevel Budgets, AccessLevel Shopping)
+{
+    /// <summary>The level for one area.</summary>
+    public AccessLevel For(AppArea area) => area switch
+    {
+        AppArea.Expenses => Expenses,
+        AppArea.Budgets => Budgets,
+        AppArea.Shopping => Shopping,
+        _ => AccessLevel.None,
+    };
+}
+
+/// <summary>The colours a theme is built from; null follows the next default.</summary>
+public sealed record ThemeDto(string? Main, string? Highlight);
+
+/// <summary>The household's name, colours and logo address.</summary>
+public sealed record BrandingDto(string Name, ThemeDto Theme, string? Logo);
+
+/// <summary>Changes the household's name and colours.</summary>
+public sealed record SaveBrandingRequest(string? Name, ThemeDto? Theme);
 
 /// <summary>Who is signed in, and whether the first account still has to be created.</summary>
 public sealed record SessionDto(bool NeedsSetup, MemberDto? User);

@@ -4,10 +4,12 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Paged, usePages } from "@/components/ui/Paged";
+import { AccessCard } from "./AccessCard";
 import { householdApi } from "./householdApi";
 import { JoinCard } from "./JoinCard";
 import type { Member } from "./types";
 import { BUTTON, HEADING, INPUT, LABEL, PRIMARY } from "./ui";
+import { VIEW, useAccess } from "./useAccess";
 import { useSaveAction } from "./useSaveAction";
 
 function Avatar({ name }: { name: string }) {
@@ -28,6 +30,7 @@ function WhatsAppLink({ member }: { member: Member }) {
 }
 
 function BalancesCard() {
+  const { canEdit } = useAccess("expenses");
   const { data } = useQuery({ queryKey: ["balances"], queryFn: householdApi.balances });
   const [form, setForm] = useState({ from: "", to: "", amount: "" });
   const add = useSaveAction(() => householdApi.addSettlement(form.from, form.to, Number(form.amount)), () => setForm({ from: "", to: "", amount: "" }));
@@ -54,17 +57,17 @@ function BalancesCard() {
           {data.payments.map((p) => (
             <div key={`${p.from}-${p.to}`} className="flex flex-wrap items-center justify-between gap-2">
               <span>{p.from} pays {p.to} Rs {p.amount.toLocaleString()}</span>
-              <button type="button" disabled={settle.busy} onClick={() => { if (window.confirm(`Record that ${p.from} paid ${p.to} Rs ${p.amount}?`)) settle.run(p); }} className={BUTTON}>Mark paid</button>
+              {canEdit && <button type="button" disabled={settle.busy} onClick={() => { if (window.confirm(`Record that ${p.from} paid ${p.to} Rs ${p.amount}?`)) settle.run(p); }} className={BUTTON}>Mark paid</button>}
             </div>
           ))}
         </div>
       )}
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); add.run(undefined); }}>
+      {canEdit && <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); add.run(undefined); }}>
         <label className={LABEL}>From<select required value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} className={INPUT}><option value="">Choose</option>{names.map((n) => <option key={n}>{n}</option>)}</select></label>
         <label className={LABEL}>To<select required value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} className={INPUT}><option value="">Choose</option>{names.map((n) => <option key={n}>{n}</option>)}</select></label>
         <label className={LABEL}>Amount<input required type="number" min="0.01" step="any" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={`${INPUT} w-28`} /></label>
         <button type="submit" disabled={add.busy} className={PRIMARY}>Record payment</button>
-      </form>
+      </form>}
       {data.settlements.length > 0 && (
         <div className="flex flex-col gap-1.5 text-sm">
           <h3 className="text-[15px] font-bold">Recorded payments</h3>
@@ -72,7 +75,7 @@ function BalancesCard() {
           {pages.rows.map((s) => (
             <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 text-muted">
               <span>{s.date}: {s.from} paid {s.to} Rs {s.amount.toLocaleString()}</span>
-              <button type="button" aria-label={`Delete payment from ${s.from} to ${s.to}`} disabled={remove.busy} onClick={() => { if (window.confirm("Delete this payment?")) remove.run(s.id); }} className={BUTTON}>Delete</button>
+              {canEdit && <button type="button" aria-label={`Delete payment from ${s.from} to ${s.to}`} disabled={remove.busy} onClick={() => { if (window.confirm("Delete this payment?")) remove.run(s.id); }} className={BUTTON}>Delete</button>}
             </div>
           ))}
           </Paged>
@@ -91,7 +94,7 @@ export function MembersPage({ user }: { user: Member }) {
   const remove = useSaveAction((id: number) => householdApi.removeMember(id));
   return (
     <>
-      <PageHeader title="Household" note="Everyone sees and can change the same bills, budgets and lists." />
+      <PageHeader title="Household" note="Everyone shares the same bills, budgets and lists. The owner decides who can see and change them." />
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
       <Card label="Members" className="gap-3">
         <h2 className={HEADING}>Members</h2>
@@ -112,8 +115,9 @@ export function MembersPage({ user }: { user: Member }) {
         {(add.error || remove.error) && <p role="alert" className="text-sm font-semibold text-warn">{add.error || remove.error}</p>}
       </Card>
       <div className="flex min-w-0 flex-col gap-5">
+        {user.isOwner && <AccessCard />}
         {user.isOwner && <JoinCard />}
-        <BalancesCard />
+        {user.access.expenses >= VIEW && <BalancesCard />}
       </div>
       </div>
     </>

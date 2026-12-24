@@ -51,7 +51,7 @@ export function RecentBills({ data, filterKey, openId, onToggle }: {
           })}
         </ul>
       </Paged>
-      {data.bills.length === 0 && <p className="text-[15px] text-muted">{data.allCount === 0 ? "No bills yet. Add your first bill above to get started." : "No bills match these filters."}</p>}
+      {data.bills.length === 0 && <p className="text-[15px] text-muted">{data.allCount === 0 ? "No bills yet." : "No bills match these filters."}</p>}
     </Card>
   );
 }

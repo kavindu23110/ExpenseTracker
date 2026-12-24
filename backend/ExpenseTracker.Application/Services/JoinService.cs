@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 namespace ExpenseTracker.Application.Services;
 
 /// <summary>How people join: registering and waiting for the owner, or following an emailed invitation.</summary>
-public sealed class JoinService(IStore<JoinRequest> requests, IStore<Invite> invites, AuthService auth, IPasswordHasher<AppUser> hasher, EmailService email, TimeProvider clock)
+public sealed class JoinService(IStore<JoinRequest> requests, IStore<Invite> invites, AuthService auth, IPasswordHasher<AppUser> hasher, EmailService email, BrandingService branding, TimeProvider clock)
 {
     /// <summary>Records a request to join, for the owner to approve.</summary>
     public async Task RegisterAsync(CredentialsRequest r, CancellationToken ct)
@@ -58,8 +58,9 @@ public sealed class JoinService(IStore<JoinRequest> requests, IStore<Invite> inv
         var invite = new Invite(r.Email, token, clock.GetUtcNow());
         // The token goes after the #, so browsers never send it to a server or proxy log.
         var link = $"{site.GetLeftPart(UriPartial.Authority)}/#join={token}";
-        await email.SendAsync(invite.Email, $"{from} invited you to Expense tracker", $"""
-            {from} invited you to share their household's bills, budgets and shopping list.
+        var app = (await branding.GetAsync(ct)).Name;
+        await email.SendAsync(invite.Email, $"{from} invited you to {app}", $"""
+            {from} invited you to {app}, to share their household's bills, budgets and shopping list.
 
             Create your account here:
             {link}

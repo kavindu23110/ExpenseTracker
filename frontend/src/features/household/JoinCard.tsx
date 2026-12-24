@@ -27,7 +27,7 @@ export function JoinCard() {
       {!!requests?.length && (
         <>
           <h2 className={HEADING}>Waiting to join</h2>
-          <p className="text-[13px] text-muted">Approve only people you know. They will see every bill.</p>
+          <p className="text-[13px] text-muted">Approve only people you know. They can see and edit everything until you change their access.</p>
           {requests.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft pb-3 text-[15px]">
               <span className="min-w-0 break-words"><strong className="font-semibold">{r.name}</strong> <span className="text-sm text-muted">registered {day(r.requestedOn)}</span></span>
